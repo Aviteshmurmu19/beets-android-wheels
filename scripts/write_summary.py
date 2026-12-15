@@ -100,7 +100,15 @@ def render_summary(
         failure_lines.append(f"- `{wheel}`: {_cell(errors[0], 160)}")
         failure_lines.extend(f"  - {_cell(error, 160)}" for error in errors[1:])
     if not failure_lines:
-        failure_lines = ["None."]
+        if not ordered:
+            failure_lines = [
+                (
+                    "No wheels were checked — the build produced no results. "
+                    "Check the CI logs."
+                )
+            ]
+        else:
+            failure_lines = ["None."]
 
     # Reserve lines for: blank, section 4 heading, >=1 failure line,
     # blank, section 5 heading, next-step line, plus truncation slack.
@@ -116,12 +124,10 @@ def render_summary(
         failure_lines = failure_lines[: max(0, max_failures - 1)]
         failure_lines.append("- ... truncated ...")
 
-    next_step = (
-        "Fix the failing wheels above; leave any failed PR unmerged and "
-        "report the verbatim excerpt."
-        if failed
-        else "Publish the verified wheels / proceed to the next plan task."
-    )
+    if failed or not ordered:
+        next_step = "Investigate the failures above and the CI logs — do not publish."
+    else:
+        next_step = "Publish the verified wheels / proceed to the next plan task."
     lines = [
         *header,
         *rows,
