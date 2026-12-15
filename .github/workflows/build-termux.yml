@@ -156,14 +156,14 @@ jobs:
               "TERMUX_PYTHON_CROSSENV_PREFIX=$TERMUX_PKG_BUILDDIR/python${TERMUX_PYTHON_VERSION/./}-crossenv-prefix-$TERMUX_ARCH",
               "TERMUX_PYTHON_CROSSENV_BUILDHOME=$TERMUX_PYTHON_CROSSENV_PREFIX/build/lib/python${TERMUX_PYTHON_VERSION}",
               "TUR_AUTO_BUILD_WHEEL=false",
-              'TUR_WHEEL_DIR="dist"',
+              f'TUR_WHEEL_DIR="{"target/wheels" if rust else "dist"}"',
               'TUR_LIB_LICENSE_JSON="force-skipped"',
               "source $TERMUX_SCRIPTDIR/common-files/tur_build_wheel.sh",
               "",
-              "termux_step_make() {",
           ]
           if rust:
               lines += [
+                  "termux_step_make() {",
                   "    termux_setup_rust",
                   '    export RUSTFLAGS="-C link-arg=-Wl,-z,max-page-size=16384"',
                   "    export CARGO_BUILD_TARGET=${CARGO_TARGET_NAME}",
@@ -171,13 +171,39 @@ jobs:
                   "    export PYO3_CROSS_LIB_DIR=$TERMUX_PREFIX/lib",
                   "    export PYTHONPATH=$TERMUX_PREFIX/lib/python${TERMUX_PYTHON_VERSION}/site-packages",
                   '    export ANDROID_API_LEVEL="$TERMUX_PKG_API_LEVEL"',
+                  "    build-python -m maturin build --target $CARGO_BUILD_TARGET --release \\",
+                  "        --skip-auditwheel --interpreter python${TERMUX_PYTHON_VERSION}",
+                  "}",
+                  "",
               ]
           lines += [
-              "    build-python -m build -w -n -x --outdir dist .",
-              "}",
-              "",
               "termux_step_make_install() {",
-              '    pip install --no-deps --prefix="$TERMUX_PREFIX" --force-reinstall dist/*.whl',
+          ]
+          if not rust:
+              lines.append("    python setup.py bdist_wheel")
+          lines += [
+              "    local native_wheel_arch",
+              '    case "$TERMUX_ARCH" in',
+              "        aarch64) native_wheel_arch=arm64_v8a ;;",
+              "        arm)     native_wheel_arch=armeabi_v7a ;;",
+              "        x86_64)  native_wheel_arch=x86_64 ;;",
+              "        i686)    native_wheel_arch=x86 ;;",
+              '        *) echo "ERROR: Unknown architecture: $TERMUX_ARCH"; return 1 ;;',
+              "    esac",
+              '    local pyversion="${TERMUX_PYTHON_VERSION/./}"',
+              '    local _whl_orig=""',
+              '    for _f in $TUR_WHEEL_DIR/*.whl; do _whl_orig="$_f"; done',
+              '    local _pack="$(basename "$_whl_orig" | cut -d\'-\' -f1)"',
+              '    local _ver="$(basename "$_whl_orig" | cut -d\'-\' -f2)"',
+              '    local _cross="$TUR_WHEEL_DIR/${_pack}-${_ver}-cp${pyversion}-none-any.whl"',
+              (
+                  '    local _release="$TUR_WHEEL_DIR/${_pack}-${_ver}'
+                  '-cp${pyversion}-cp${pyversion}-android_'
+                  '${TERMUX_PKG_API_LEVEL}_${native_wheel_arch}.whl"'
+              ),
+              '    mv "$_whl_orig" "$_cross"',
+              '    pip install --force-reinstall --no-deps --prefix "$TERMUX_PREFIX" "$_cross"',
+              '    mv "$_cross" "$_release"',
               "}",
               "",
           ]
