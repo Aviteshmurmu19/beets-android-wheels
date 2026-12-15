@@ -41,8 +41,17 @@ None (no failures outstanding). Note: first `uv tool install` attempt failed wit
 on Google Drive FUSE; fixed by redirecting UV_CACHE_DIR to /tmp (see above).
 
 ## 5. Next Single Step / Blocker
-Dispatch Task 1 implementer subagent (load `test-driven-development` first) on
-branch `feat/task-1-scaffold-manifest`; reviewer checks interfaces before Task 2.
+Dispatch Task 1 implementer subagent (load `test-driven-development` +
+`upstream-wheel-management` + `uv` first) on branch `feat/task-1-scaffold-manifest`;
+reviewer checks interfaces before Task 2.
+Library-management skill search (2026-12-15, via find-skills method): searched
+python packaging/dependencies, dependency updates, supply-chain, PyPI publishing,
+Actions authoring, Renovate/Dependabot, uv, cibuildwheel. Installed (Low risk):
+`uv` (astral-sh, official), `modern-python` (trailofbits), 
+`python-pypi-package-builder` + `github-actions-efficiency` (github official),
+`authoring-github-workflows` (dotnet/Microsoft). Rejected <500-install generic
+dependency skills. No ecosystem cibuildwheel/Android-wheel or credible
+Renovate skill exists → authored project skill `upstream-wheel-management`.
 Blocker: none. Note for later: enable Pages only at publish-pages time (Task 8);
 consider replacing the broad classic PAT with a repo-scoped fine-grained PAT for
 agent use (owner credential hygiene, not a functional blocker).

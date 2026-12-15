@@ -1,5 +1,7 @@
 # AGENTS.md — scripts/ (read root AGENTS.md first)
 
+Load skills `upstream-wheel-management` and `uv`/`modern-python` (root AGENTS.md →
+Required skills) before changing `packages.toml` handling or adding a library.
 Small, unit-tested Python helpers. Workflows in `.github/workflows/*.yml` are thin
 orchestrators that **call these scripts** — keep logic here, never bury it in YAML
 `run:` blocks where it cannot be tested in Colab.

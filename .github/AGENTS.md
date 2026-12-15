@@ -1,6 +1,8 @@
 # AGENTS.md — .github/ (read root AGENTS.md first)
 
-Workflows are **thin orchestrators** (~30–60 lines each) that call tested scripts in
+Load skills `authoring-github-workflows`, `github-actions-hardening`, and
+`github-actions-efficiency` (root AGENTS.md → Required skills) before editing any
+workflow. Workflows are **thin orchestrators** (~30–60 lines each) that call tested scripts in
 `scripts/`. If logic doesn't fit in a few obvious steps, it belongs in `scripts/`,
 not in a YAML `run:` block. Plans: Tasks 8 (Stage 1) and 9 (Stage 2).
 
