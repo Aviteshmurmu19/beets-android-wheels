@@ -1,7 +1,7 @@
 # Testing on phones
 
 Smoke-test commands for the five physical test phones. In every URL below,
-`<owner>` is the GitHub account/organization hosting this repository's
+`Aviteshmurmu19` is the GitHub account/organization hosting this repository's
 GitHub Pages site (for this repo: `Aviteshmurmu19`). Replace it with your
 own owner only if you fork the repository and publish your own Pages site.
 
@@ -14,8 +14,8 @@ own owner only if you fork the repository and publish your own Pages site.
 
 The two indexes are strictly separate and must never be mixed:
 
-- Android app (PEP 738) wheels: `https://<owner>.github.io/beets-android-wheels/android/simple/`
-- Termux wheels: `https://<owner>.github.io/beets-android-wheels/termux/simple/`
+- Android app (PEP 738) wheels: `https://Aviteshmurmu19.github.io/beets-android-wheels/android/simple/`
+- Termux wheels: `https://Aviteshmurmu19.github.io/beets-android-wheels/termux/simple/`
 
 ## Termux (all five phones)
 
@@ -36,7 +36,7 @@ Install `jellyfish` and `lap` binary-only from the Termux index. The
 compiling from source on the phone:
 
 ```sh
-pip install --force-reinstall --only-binary=:all: --extra-index-url https://<owner>.github.io/beets-android-wheels/termux/simple/ jellyfish lap
+pip install --force-reinstall --only-binary=:all: --extra-index-url https://Aviteshmurmu19.github.io/beets-android-wheels/termux/simple/ jellyfish lap
 ```
 
 Then run each package's `import_test` from `packages.toml` verbatim
@@ -68,7 +68,7 @@ chaquopy {
         pip {
             install("jellyfish")
             install("lap")
-            extraIndexUrl("https://<owner>.github.io/beets-android-wheels/android/simple/")
+            extraIndexUrl("https://Aviteshmurmu19.github.io/beets-android-wheels/android/simple/")
         }
     }
 }

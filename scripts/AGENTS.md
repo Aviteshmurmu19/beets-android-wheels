@@ -13,7 +13,7 @@ orchestrators that **call these scripts** — keep logic here, never bury it in 
 | `manifest.py` | 1 | Parse `packages.toml` → `PackageSpec`, GitHub matrix JSON |
 | `logging_setup.py` | 2 | `loguru` stderr + JSONL sinks, `diagnose=False` on **all** sinks |
 | `fetch_sdist.py` | 3 | Fetch PyPI sdist, verify SHA-256, delete partial file on mismatch |
-| `verify_wheel.py` | 4 | PEP 425 tags, 16 KB ELF `p_align >= 0x4000`, `DT_NEEDED` |
+| `verify_wheel.py` | 4 | PEP 425 tags, 16 KB ELF `p_align >= 0x4000` (DT_NEEDED checks NOT implemented — known plan debt, see reports/latest-status.md) |
 | `generate_pep503.py` | 5 | Static PEP 503 index, `normalize_name`, sorted `#sha256=` links |
 | `check_pypi_updates.py` | 6 | PyPI updates; flag `upstream_android_available` |
 | `write_summary.py` | 7 | `$GITHUB_STEP_SUMMARY` table + `reports/latest-status.md` (<120 lines) |
@@ -32,6 +32,6 @@ orchestrators that **call these scripts** — keep logic here, never bury it in 
   (`WheelCheckResult`, `UpdateCandidate`) — not just printed exceptions.
 - Every module gets a CLI (`if __name__ == "__main__"` or `cli()`) only as specified
   in its plan task Interfaces. CLI exit codes: `0` pass, `1` verification failure.
-- Before committing: `uv run ruff check .` and `uv run pytest <your test file> -v`,
+- Before committing: `uv run ruff check scripts tests` (scoped — vendored skills under `.agents/`/`.opencode/` fail ruff-on-root) and `uv run pytest <your test file> -v`,
   then the full `uv run pytest -v` if you touched shared code (`manifest`, `logging_setup`).
 - Update `reports/latest-status.md` after completing your task (see `reports/AGENTS.md`).

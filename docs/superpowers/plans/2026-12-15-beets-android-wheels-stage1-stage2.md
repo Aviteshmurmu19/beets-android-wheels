@@ -2,7 +2,7 @@
 
 > **Source:** Clean markdown extracted 2026-12-15 from `Plan 01 Superset.txt` (owner-supplied superset of the helper-agent plan in `Docs/Chats 01.md`). The `.txt` was deleted after extraction per owner instruction. This replaces an earlier whitespace-restored reconstruction.
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [x]`) syntax for tracking.
 
 **Goal:** Build a zero-fork, YAML-and-Python CI/CD repository (`beets-android-wheels`) that automatically compiles, verifies, and publishes PEP 738 Android App wheels (Stage 1) and Termux wheels for Android 7–17 (Stage 2) to a static GitHub Pages PEP 503 index, managed safely by headless Linux AI agents (OpenCode in Colab).
 
@@ -101,7 +101,7 @@ beets-android-wheels/
   - `load_manifest(path: Path) -> list[PackageSpec]`
   - `build_matrix(specs: list[PackageSpec], target: str) -> list[dict[str, object]]`
 
-- [ ] **Step 1: Scaffold `pyproject.toml`, `packages.toml`, nested `AGENTS.md`, `colab/bootstrap.sh`, and `reports/.gitkeep`**
+- [x] **Step 1: Scaffold `pyproject.toml`, `packages.toml`, nested `AGENTS.md`, `colab/bootstrap.sh`, and `reports/.gitkeep`**
   - `pyproject.toml`: `requires-python = ">=3.13"`, dependencies `["loguru>=0.7", "pyelftools>=0.31", "packaging>=24.0", "httpx>=0.28"]`, dev dependencies `["pytest>=8.0", "ruff>=0.8"]`, `[tool.pytest.ini_options] pythonpath = ["."]`.
   - `packages.toml`: define `[packages.jellyfish]` (`version = "1.3.0"`, `targets = ["android-app", "termux"]`, `rust = true`, `build_requires = []`, `import_test = "import jellyfish; assert jellyfish.jaro_similarity('anri', 'anri') == 1.0"`) and `[packages.lap]` (`version = "0.5.14"`, `targets = ["android-app", "termux"]`, `rust = false`, `build_requires = ["numpy"]`, `import_test = "import lap, numpy as np; lap.lapjv(np.array([[1.0, 2.0], [2.0, 1.0]]))"`).
   - `AGENTS.md` (~40 lines): encode Global Constraints + mandatory 5-section `reports/latest-status.md` handoff template (<120 lines: Stage & Goal, State, Checks Run, Verbatim Failure Excerpt, Next Single Step).
@@ -109,7 +109,7 @@ beets-android-wheels/
   - `.github/AGENTS.md` (~25 lines): `permissions: { contents: read }`, `fail-fast: false`, `actionlint` + `yamllint` required before commit.
   - `colab/bootstrap.sh`: `set -euo pipefail`; installs `uv`, `gh`, `actionlint`, `yamllint`, `shellcheck`, runs `uv sync --extra dev`, checks `GH_TOKEN` env var without printing it.
 
-- [ ] **Step 2: Write the failing test in `tests/test_manifest.py`**
+- [x] **Step 2: Write the failing test in `tests/test_manifest.py`**
 ```python
 from pathlib import Path
 import pytest
@@ -140,18 +140,18 @@ def test_build_matrix_filters_by_target():
     assert rows[0]["rust"] is True
 ```
 
-- [ ] **Step 3: Run test to verify it fails**
+- [x] **Step 3: Run test to verify it fails**
 Run: `uv run pytest tests/test_manifest.py -v`
 Expected: FAIL with `ModuleNotFoundError: No module named 'scripts.manifest'`
 
-- [ ] **Step 4: Implement `scripts/manifest.py`**
+- [x] **Step 4: Implement `scripts/manifest.py`**
 Implement `VALID_TARGETS`, `PackageSpec`, `load_manifest(path: Path) -> list[PackageSpec]` (validating non-empty `version`, `import_test`, and all targets in `VALID_TARGETS`), `build_matrix(specs: list[PackageSpec], target: str) -> list[dict[str, object]]`, plus a `if __name__ == "__main__":` CLI printing `json.dumps({"include": build_matrix(...)})` for `--manifest` and `--target` (consumed directly by GitHub Actions matrix setup steps).
 
-- [ ] **Step 5: Run tests and linters to verify pass**
+- [x] **Step 5: Run tests and linters to verify pass**
 Run: `uv run pytest tests/test_manifest.py -v && uv run ruff check scripts/manifest.py tests/test_manifest.py && shellcheck colab/bootstrap.sh`
 Expected: PASS (3 passed, 0 lint warnings)
 
-- [ ] **Step 6: Commit**
+- [x] **Step 6: Commit**
 ```bash
 git add pyproject.toml packages.toml AGENTS.md scripts/ .github/AGENTS.md colab/bootstrap.sh reports/.gitkeep tests/test_manifest.py
 git commit -m "scaffold repo structure, nested AGENTS.md, and manifest parser"
@@ -169,7 +169,7 @@ git commit -m "scaffold repo structure, nested AGENTS.md, and manifest parser"
 - Consumes: `loguru.logger`
 - Produces: `configure_logging(jsonl_path: Path | None = None, level: str = "INFO") -> None`
 
-- [ ] **Step 1: Write the failing test in `tests/test_logging_setup.py` (pins Review Focus #3)**
+- [x] **Step 1: Write the failing test in `tests/test_logging_setup.py` (pins Review Focus #3)**
 ```python
 import json
 from pathlib import Path
@@ -198,18 +198,18 @@ def test_configure_logging_writes_valid_jsonl_and_hides_local_secrets(tmp_path: 
     assert any(r["record"]["message"] == "operation failed" for r in records)
 ```
 
-- [ ] **Step 2: Run test to verify it fails**
+- [x] **Step 2: Run test to verify it fails**
 Run: `uv run pytest tests/test_logging_setup.py -v`
 Expected: FAIL with `ModuleNotFoundError: No module named 'scripts.logging_setup'`
 
-- [ ] **Step 3: Implement `configure_logging(jsonl_path: Path | None = None, level: str = "INFO") -> None` in `scripts/logging_setup.py`**
+- [x] **Step 3: Implement `configure_logging(jsonl_path: Path | None = None, level: str = "INFO") -> None` in `scripts/logging_setup.py`**
 Call `logger.remove()`, add a `sys.stderr` sink with `backtrace=True, diagnose=False, level=level`, and when `jsonl_path` is provided create parent dirs and add a file sink with `serialize=True, backtrace=True, diagnose=False, level=level`.
 
-- [ ] **Step 4: Run test to verify it passes**
+- [x] **Step 4: Run test to verify it passes**
 Run: `uv run pytest tests/test_logging_setup.py -v && uv run ruff check scripts/logging_setup.py tests/test_logging_setup.py`
 Expected: PASS
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 ```bash
 git add scripts/logging_setup.py tests/test_logging_setup.py
 git commit -m "add secret-safe loguru logging with JSONL sink"
@@ -227,7 +227,7 @@ git commit -m "add secret-safe loguru logging with JSONL sink"
 - Consumes: `scripts.logging_setup.configure_logging`, `httpx`
 - Produces: `fetch_sdist(name: str, version: str, dest_dir: Path, client: httpx.Client | None = None) -> Path`
 
-- [ ] **Step 1: Write the failing test in `tests/test_fetch_sdist.py` (pins Review Focus #4)**
+- [x] **Step 1: Write the failing test in `tests/test_fetch_sdist.py` (pins Review Focus #4)**
 ```python
 import hashlib
 from pathlib import Path
@@ -263,18 +263,18 @@ def test_fetch_sdist_rejects_bad_sha256_and_cleans_up(tmp_path: Path):
     assert list(tmp_path.iterdir()) == []
 ```
 
-- [ ] **Step 2: Run test to verify it fails**
+- [x] **Step 2: Run test to verify it fails**
 Run: `uv run pytest tests/test_fetch_sdist.py -v`
 Expected: FAIL with `ModuleNotFoundError: No module named 'scripts.fetch_sdist'`
 
-- [ ] **Step 3: Implement `fetch_sdist(...)` in `scripts/fetch_sdist.py`**
+- [x] **Step 3: Implement `fetch_sdist(...)` in `scripts/fetch_sdist.py`**
 Query `https://pypi.org/pypi/{name}/{version}/json`, select the entry with `packagetype == "sdist"`, stream download to a `.part` file inside `dest_dir`, verify `hashlib.sha256` against `digests["sha256"]`, unlink `.part` and raise `ValueError("SHA-256 mismatch ...")` on failure, otherwise atomically rename to `dest_dir / filename`. Add CLI (`--name`, `--version`, `--dest`, `--log-jsonl`).
 
-- [ ] **Step 4: Run test to verify it passes**
+- [x] **Step 4: Run test to verify it passes**
 Run: `uv run pytest tests/test_fetch_sdist.py -v && uv run ruff check scripts/fetch_sdist.py tests/test_fetch_sdist.py`
 Expected: PASS
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 ```bash
 git add scripts/fetch_sdist.py tests/test_fetch_sdist.py
 git commit -m "add PyPI sdist fetcher with strict SHA-256 verification"
@@ -295,7 +295,7 @@ git commit -m "add PyPI sdist fetcher with strict SHA-256 verification"
   - `verify_wheel(wheel_path: Path, expected_target: str) -> WheelCheckResult`
   - `cli(argv: list[str] | None = None) -> int`
 
-- [ ] **Step 1: Write the failing test in `tests/test_verify_wheel.py` (pins Review Focus #1)**
+- [x] **Step 1: Write the failing test in `tests/test_verify_wheel.py` (pins Review Focus #1)**
 ```python
 import struct
 import zipfile
@@ -332,18 +332,18 @@ def test_verify_wheel_fails_4kb_aligned_so_with_exact_member_and_hex(tmp_path: P
     assert any("_rustyfish" in e and "0x1000" in e for e in res.errors)
 ```
 
-- [ ] **Step 2: Run test to verify it fails**
+- [x] **Step 2: Run test to verify it fails**
 Run: `uv run pytest tests/test_verify_wheel.py -v`
 Expected: FAIL with `ModuleNotFoundError: No module named 'scripts.verify_wheel'`
 
-- [ ] **Step 3: Implement `verify_wheel.py`**
+- [x] **Step 3: Implement `verify_wheel.py`**
 Parse filename via `parse_wheel_filename`; for `expected_target == "android-app"`, verify every platform tag starts with `android_24_` and ends with `arm64_v8a` or `x86_64`. Open the wheel with `zipfile.ZipFile`, inspect every `.so` member via `ELFFile(io.BytesIO(data))`, check all `PT_LOAD` segments have `p_align >= 0x4000` (16384) for 64-bit targets (`arm64_v8a`, `aarch64`, `x86_64`), and record exact error strings including member path and `hex(p_align)`. Add `cli()` supporting `--wheel`, `--target`, `--result-json` (writes `asdict(result)` JSON for Task 7), returning exit code `0` on `ok` and `1` on failure.
 
-- [ ] **Step 4: Run test to verify it passes**
+- [x] **Step 4: Run test to verify it passes**
 Run: `uv run pytest tests/test_verify_wheel.py -v && uv run ruff check scripts/verify_wheel.py tests/test_verify_wheel.py`
 Expected: PASS
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 ```bash
 git add scripts/verify_wheel.py tests/test_verify_wheel.py
 git commit -m "add PEP 425 wheel and 16KB ELF alignment verifier"
@@ -363,7 +363,7 @@ git commit -m "add PEP 425 wheel and 16KB ELF alignment verifier"
   - `normalize_name(name: str) -> str`
   - `generate_index(wheels_dir: Path, output_dir: Path, base_url: str = "") -> Path`
 
-- [ ] **Step 1: Write the failing test in `tests/test_generate_pep503.py` (pins Review Focus #5)**
+- [x] **Step 1: Write the failing test in `tests/test_generate_pep503.py` (pins Review Focus #5)**
 ```python
 import hashlib
 from pathlib import Path
@@ -396,18 +396,18 @@ def test_generate_index_handles_empty_wheel_dir(tmp_path: Path):
     assert "<!DOCTYPE html>" in root.read_text(encoding="utf-8")
 ```
 
-- [ ] **Step 2: Run test to verify it fails**
+- [x] **Step 2: Run test to verify it fails**
 Run: `uv run pytest tests/test_generate_pep503.py -v`
 Expected: FAIL with `ModuleNotFoundError: No module named 'scripts.generate_pep503'`
 
-- [ ] **Step 3: Implement `scripts/generate_pep503.py`**
+- [x] **Step 3: Implement `scripts/generate_pep503.py`**
 Implement `normalize_name(name: str) -> str` using `re.sub(r"[-_.]+", "-", name).lower()`. In `generate_index()`, group sorted `*.whl` files by `normalize_name(parse_wheel_filename(p.name)[0])`, compute SHA-256 per file, emit PEP 503 HTML5 `index.html` at `output_dir / "index.html"` and `output_dir / pkg / "index.html"` (HTML-escaping names/URLs). Add CLI (`--wheels-dir`, `--output-dir`, `--base-url`).
 
-- [ ] **Step 4: Run test to verify it passes**
+- [x] **Step 4: Run test to verify it passes**
 Run: `uv run pytest tests/test_generate_pep503.py -v && uv run ruff check scripts/generate_pep503.py tests/test_generate_pep503.py`
 Expected: PASS
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 ```bash
 git add scripts/generate_pep503.py tests/test_generate_pep503.py
 git commit -m "add static PEP 503 index generator with SHA-256 hashes"
@@ -427,7 +427,7 @@ git commit -m "add static PEP 503 index generator with SHA-256 hashes"
   - `@dataclass(frozen=True) class UpdateCandidate(name: str, current_version: str, latest_version: str, upstream_android_available: bool)`
   - `check_updates(manifest_path: Path, client: httpx.Client | None = None) -> list[UpdateCandidate]`
 
-- [ ] **Step 1: Write the failing test in `tests/test_check_pypi_updates.py` (pins Review Focus #2)**
+- [x] **Step 1: Write the failing test in `tests/test_check_pypi_updates.py` (pins Review Focus #2)**
 ```python
 from pathlib import Path
 import httpx
@@ -463,18 +463,18 @@ def test_check_updates_detects_new_version_and_upstream_android_wheels(tmp_path:
     assert by_name["lap"].upstream_android_available is True
 ```
 
-- [ ] **Step 2: Run test to verify it fails**
+- [x] **Step 2: Run test to verify it fails**
 Run: `uv run pytest tests/test_check_pypi_updates.py -v`
 Expected: FAIL with `ModuleNotFoundError: No module named 'scripts.check_pypi_updates'`
 
-- [ ] **Step 3: Implement `scripts/check_pypi_updates.py`**
+- [x] **Step 3: Implement `scripts/check_pypi_updates.py`**
 Load manifest, query `https://pypi.org/pypi/{name}/json`, compare `Version(latest) > Version(spec.version)`, check whether any wheel filename in `urls` contains `android_` and `arm64_v8a`, and return `UpdateCandidate` entries. Add CLI (`--manifest`, `--apply` which updates `packages.toml` in-place ONLY for candidates where `upstream_android_available is False`, and logs a warning for candidates where PyPI now ships official Android wheels).
 
-- [ ] **Step 4: Run test to verify it passes**
+- [x] **Step 4: Run test to verify it passes**
 Run: `uv run pytest tests/test_check_pypi_updates.py -v && uv run ruff check scripts/check_pypi_updates.py tests/test_check_pypi_updates.py`
 Expected: PASS
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 ```bash
 git add scripts/check_pypi_updates.py tests/test_check_pypi_updates.py
 git commit -m "add PyPI update checker with official Android wheel detection"
@@ -494,7 +494,7 @@ git commit -m "add PyPI update checker with official Android wheel detection"
   - `render_summary(results: list[dict[str, object]], stage: str, run_id: str | None = None) -> str`
   - `write_summary(results_dir: Path, report_path: Path, stage: str, step_summary_path: Path | None = None) -> None`
 
-- [ ] **Step 1: Write the failing test in `tests/test_write_summary.py`**
+- [x] **Step 1: Write the failing test in `tests/test_write_summary.py`**
 ```python
 import json
 from pathlib import Path
@@ -522,18 +522,18 @@ def test_write_summary_outputs_table_and_stays_under_120_lines(tmp_path: Path):
     assert gh_sum.read_text(encoding="utf-8") == txt
 ```
 
-- [ ] **Step 2: Run test to verify it fails**
+- [x] **Step 2: Run test to verify it fails**
 Run: `uv run pytest tests/test_write_summary.py -v`
 Expected: FAIL with `ModuleNotFoundError: No module named 'scripts.write_summary'`
 
-- [ ] **Step 3: Implement `scripts/write_summary.py`**
+- [x] **Step 3: Implement `scripts/write_summary.py`**
 Read all `*.json` files in `results_dir`, render a compact Markdown table (`Wheel | Target | Status | 16 KB | Errors`) plus a short failure section (truncating error details so total output stays <= 120 lines), write to `report_path`, and append to `step_summary_path` (defaulting to `Path(os.environ["GITHUB_STEP_SUMMARY"])` when set). Add CLI (`--results-dir`, `--report`, `--stage`).
 
-- [ ] **Step 4: Run test to verify it passes**
+- [x] **Step 4: Run test to verify it passes**
 Run: `uv run pytest tests/test_write_summary.py -v && uv run ruff check scripts/write_summary.py tests/test_write_summary.py`
 Expected: PASS
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 ```bash
 git add scripts/write_summary.py tests/test_write_summary.py
 git commit -m "add GitHub Step Summary and compact agent handoff report writer"
@@ -554,11 +554,11 @@ git commit -m "add GitHub Step Summary and compact agent handoff report writer"
 - Consumes: `scripts/manifest.py`, `scripts/fetch_sdist.py`, `scripts/verify_wheel.py`, `scripts/generate_pep503.py`, `scripts/check_pypi_updates.py`, `scripts/write_summary.py`
 - Produces: Static PEP 503 wheel index at `https://<owner>.github.io/<repo>/android/simple/` + GitHub Release assets + automated weekly update PRs
 
-- [ ] **Step 1: Write `.github/dependabot.yml` and `.github/workflows/ci-lint.yml`**
+- [x] **Step 1: Write `.github/dependabot.yml` and `.github/workflows/ci-lint.yml`**
   - `dependabot.yml`: weekly updates for `github-actions` and `pip` ecosystems.
   - `ci-lint.yml`: triggers on `pull_request` and `push` to `main`; `permissions: { contents: read }`; runs `actionlint`, `yamllint .github/workflows`, `shellcheck colab/bootstrap.sh`, `uv run ruff check .`, and `uv run pytest -v`.
 
-- [ ] **Step 2: Write `.github/workflows/build-android-app.yml`**
+- [x] **Step 2: Write `.github/workflows/build-android-app.yml`**
   - Triggers: `workflow_dispatch`, `pull_request` (paths: `packages.toml`, `scripts/**`, `.github/workflows/build-android-app.yml`), and `workflow_call`.
   - Top-level `permissions: { contents: read }`.
   - `prepare` job: runs `uv run python -m scripts.manifest --manifest packages.toml --target android-app` to output dynamic `matrix`.
@@ -569,15 +569,15 @@ git commit -m "add GitHub Step Summary and compact agent handoff report writer"
     - Runs `scripts/verify_wheel.py --target android-app --result-json results/...` on every built `.whl`.
     - Runs `scripts/write_summary.py` (`if: always()`) and uploads `wheelhouse/*.whl`, `results/*.json`, and `reports/*` as artifacts (`if: always()`).
 
-- [ ] **Step 3: Write `.github/workflows/auto-update-pypi.yml` and `.github/workflows/publish-pages.yml`**
+- [x] **Step 3: Write `.github/workflows/auto-update-pypi.yml` and `.github/workflows/publish-pages.yml`**
   - `auto-update-pypi.yml`: weekly cron (`0 6 * * 1`) + `workflow_dispatch`; runs `scripts/check_pypi_updates.py --manifest packages.toml --apply`; opens PR via `peter-evans/create-pull-request` with `permissions: { contents: write, pull-requests: write }`.
   - `publish-pages.yml`: `workflow_dispatch` + `push` on tags `v*`; calls `build-android-app.yml` (and later `build-termux.yml`), downloads wheel artifacts, creates/updates GitHub Release assets, runs `scripts/generate_pep503.py` for `/android/simple/`, and deploys via `actions/deploy-pages` (`permissions: { contents: write, pages: write, id-token: write }` on deploy job only).
 
-- [ ] **Step 4: Lint all YAML workflows locally before pushing**
+- [x] **Step 4: Lint all YAML workflows locally before pushing**
 Run: `actionlint && yamllint -d "{extends: relaxed, rules: {line-length: {max: 140}}}" .github/workflows && zizmor .github/workflows`
 Expected: Exit code `0` with zero errors
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 ```bash
 git add .github/
 git commit -m "add Stage 1 PEP 738 Android wheel CI, auto-update, and Pages workflows"
@@ -596,26 +596,26 @@ git commit -m "add Stage 1 PEP 738 Android wheel CI, auto-update, and Pages work
 - Consumes: `scripts/manifest.py`, `scripts/fetch_sdist.py`, `scripts/verify_wheel.py`, `scripts/generate_pep503.py`, `scripts/write_summary.py`
 - Produces: Static Termux PEP 503 wheel index at `https://<owner>.github.io/<repo>/termux/simple/` supporting Android 7–17 across `arm` (`v7a`), `aarch64` (`v8a`), and `x86_64`
 
-- [ ] **Step 1: Write `.github/workflows/build-termux.yml`**
+- [x] **Step 1: Write `.github/workflows/build-termux.yml`**
   - Triggers: `workflow_dispatch`, `pull_request` (paths: `packages.toml`, `scripts/**`, `.github/workflows/build-termux.yml`), and `workflow_call`.
   - Top-level `permissions: { contents: read }`.
   - `prepare` job: queries `scripts/manifest.py --target termux` and expands across Termux arches `["arm", "aarch64", "x86_64"]` with `fail-fast: false`.
   - `build` job (`runs-on: ubuntu-latest`): runs inside Termux’s official cross-build Docker environment (`ghcr.io/termux/package-builder` / `termux-user-repository/pypi-wheel-builder` pattern), builds the PyPI sdist wheel against Termux’s Python + NDK sysroot for each arch (`arm` = `v7a`, `aarch64` = `v8a`, `x86_64`), verifies with `scripts/verify_wheel.py --target termux`, writes summary, and uploads artifacts (`if: always()`).
 
-- [ ] **Step 2: Wire Termux artifacts into `.github/workflows/publish-pages.yml`**
+- [x] **Step 2: Wire Termux artifacts into `.github/workflows/publish-pages.yml`**
   - Add `call-termux` job calling `./.github/workflows/build-termux.yml` alongside Stage 1, and run `scripts/generate_pep503.py` into `site/termux/simple/` so `/android/simple/` and `/termux/simple/` remain strictly separated under one GitHub Pages deployment.
 
-- [ ] **Step 3: Write `docs/testing-on-phones.md`**
+- [x] **Step 3: Write `docs/testing-on-phones.md`**
   - Document exact binary-only smoke-test commands for all 5 physical phones:
     - **Termux (all 5 phones: Android 7 `v7a`, Android 11 `v7a`, Android 10 `v8a`, Android 15 `v8a`, Android 16 `v8a`):**
       `pip install --force-reinstall --only-binary=:all: --extra-index-url https://<owner>.github.io/beets-android-wheels/termux/simple/ jellyfish lap` followed by `python3 -c "<import_test>"`.
     - **Android App / PEP 738 (Android 10 `v8a`, Android 15 `v8a`, Android 16 `v8a`):** Chaquopy 17.2 Gradle `extraIndexUrl("https://<owner>.github.io/beets-android-wheels/android/simple/")` check + `os.sysconf("SC_PAGE_SIZE")` check confirming 16 KB load on Android 15/16.
 
-- [ ] **Step 4: Run full local verification suite**
+- [x] **Step 4: Run full local verification suite**
 Run: `uv run pytest -v && uv run ruff check . && actionlint && yamllint -d "{extends: relaxed, rules: {line-length: {max: 140}}}" .github/workflows && shellcheck colab/bootstrap.sh`
 Expected: All tests pass, zero lint errors
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 ```bash
 git add .github/workflows/build-termux.yml .github/workflows/publish-pages.yml docs/testing-on-phones.md
 git commit -m "add Stage 2 Termux wheel workflow (v7a, v8a, x86_64) and phone test guide"
