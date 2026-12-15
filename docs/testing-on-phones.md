@@ -5,12 +5,14 @@ Smoke-test commands for the five physical test phones. In every URL below,
 GitHub Pages site (for this repo: `Aviteshmurmu19`). Replace it with your
 own owner only if you fork the repository and publish your own Pages site.
 
-> **Status: UNTESTED on physical hardware.** These commands are written
-> from the published index layout and `packages.toml`. They become tested
-> only after a live `/termux/simple/` (and `/android/simple/`) deployment
-> exists and each command below has been run on the named phone. Until
-> then, treat any failure as "wheel missing for this arch/phone" and
-> report it — never work around it by compiling on-device.
+> **Status: PARTIALLY TESTED on physical hardware.** Phone 1 (Moto G (4),
+> Android 7, `armeabi-v7a`, Termux Python 3.14.10): **PASS** 2026-12-15 —
+> binary-only `jellyfish`/`lap` install from the live Termux index and both
+> import tests pass (this required upgrading Termux `libc++` 27c → 30; see
+> Step 1). Phones 2–5 pending. Commands were written from the published
+> index layout and `packages.toml`; treat any failure on an untested phone
+> as "wheel missing for this arch/phone" until the environment info below
+> shows otherwise — never work around it by compiling on-device.
 
 The two indexes are strictly separate and must never be mixed:
 
@@ -29,21 +31,31 @@ Applies to every test phone:
 | Phone 4 | Android 15 | `aarch64` | `v8a` (`arm64-v8a`) |
 | Phone 5 | Android 16 | `aarch64` | `v8a` (`arm64-v8a`) |
 
-Step 1 — install Python and NumPy in Termux (UNTESTED on physical hardware;
-see the status note at the top of this file):
+Step 1 — install Python, NumPy, and an up-to-date `libc++` in Termux
+(Phone 1 result: PASS with exactly this, 2026-12-15):
 
 ```sh
-pkg install python python-numpy -y
+pkg install python python-numpy libc++ -y
 ```
 
-NumPy is needed so `lap`'s `numpy` import resolves on Termux.
+NumPy is needed so `lap`'s `numpy` import resolves on Termux. `libc++` is
+required at a current version: Phone 1 had `libc++ 27c`, whose
+`libc++_shared.so` lacks the `__ndk1::__hash_memory` symbol that
+python-numpy 2.5.5's `.so` references, so `import numpy` failed with a
+`dlopen failed: cannot locate symbol` error until `libc++` was upgraded
+(27c → 30). Including `libc++` in this install line upgrades it in place.
+If you ever see that dlopen error, run `pkg install -y libc++` and retest
+before reporting a wheel failure.
 
 Step 2 — install `jellyfish` and `lap` binary-only from the Termux index. The
 `--only-binary=:all:` flag guarantees pip can never silently fall back to
-compiling from source on the phone:
+compiling from source on the phone. Do **not** add `--force-reinstall`:
+on Termux that makes pip try to reinstall the apt-installed NumPy from a
+binary index (none exists) and the whole install fails (observed on
+Phone 1, 2026-12-15):
 
 ```sh
-pip install --force-reinstall --only-binary=:all: --extra-index-url https://Aviteshmurmu19.github.io/beets-android-wheels/termux/simple/ jellyfish lap
+pip install --only-binary=:all: --extra-index-url https://Aviteshmurmu19.github.io/beets-android-wheels/termux/simple/ jellyfish lap
 ```
 
 Then run each package's `import_test` from `packages.toml` verbatim
@@ -89,7 +101,7 @@ it shows exactly which wheel files pip considered, accepted, or rejected
 for this device's tags (usually the single most useful artifact):
 
 ```sh
-pip install -v --force-reinstall --only-binary=:all: --extra-index-url https://Aviteshmurmu19.github.io/beets-android-wheels/termux/simple/ jellyfish lap 2>&1 | tail -n 100
+pip install -v --only-binary=:all: --extra-index-url https://Aviteshmurmu19.github.io/beets-android-wheels/termux/simple/ jellyfish lap 2>&1 | tail -n 100
 ```
 
 For a fuller dump, `termux-info` prints device, Termux, and package versions
