@@ -18,9 +18,13 @@ jobs:
     name: Build Android app wheels
     uses: ./.github/workflows/build-android-app.yml
 
+  build-termux:
+    name: Build Termux wheels
+    uses: ./.github/workflows/build-termux.yml
+
   publish:
     name: Publish PEP 503 index to GitHub Pages
-    needs: build
+    needs: [build, build-termux]
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -46,6 +50,12 @@ jobs:
           pattern: android-app-*
           path: downloaded-wheels
 
+      - name: Download Termux wheel artifacts
+        uses: actions/download-artifact@v4
+        with:
+          pattern: termux-*
+          path: downloaded-termux-wheels
+
       - name: Assemble wheelhouse and site
         run: |
           mkdir -p wheelhouse
@@ -59,6 +69,18 @@ jobs:
             package="$(printf '%s' "$distribution" | tr '[:upper:]_' '[:lower:]-')"
             mkdir -p "site/android/simple/$package"
             cp "$wheel" "site/android/simple/$package/"
+          done
+          mkdir -p termux-wheelhouse
+          find downloaded-termux-wheels -name '*.whl' -exec cp {} termux-wheelhouse/ \;
+          uv run python -m scripts.generate_pep503 \
+            --wheels-dir termux-wheelhouse --output-dir site/termux/simple
+          shopt -s nullglob
+          for wheel in termux-wheelhouse/*.whl; do
+            filename="$(basename "$wheel")"
+            distribution="${filename%%-*}"
+            package="$(printf '%s' "$distribution" | tr '[:upper:]_' '[:lower:]-')"
+            mkdir -p "site/termux/simple/$package"
+            cp "$wheel" "site/termux/simple/$package/"
           done
 
       - name: Publish GitHub Release assets

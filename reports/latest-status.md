@@ -1,45 +1,36 @@
 # Latest Status — beets-android-wheels (Repo 1)
 
 ## 1. Stage & Current Goal
-Stage 1 in progress. Tasks 1–2 complete and review-gated. Next: Batch B —
-Tasks 3–7 in parallel worktrees (fetch_sdist, verify_wheel, generate_pep503,
-check_pypi_updates, write_summary), each with fresh reviewer + tester before merge.
-Plan: `docs/superpowers/plans/2026-12-15-beets-android-wheels-stage1-stage2.md`
+Stage 1 complete (Tasks 1–8 merged, live CI proven). Now Task 9: Stage 2 Termux
+wheels (build-termux.yml, publish wiring to /termux/simple/, docs/testing-on-phones.md).
+Execution mode (owner ruling 2026-12-15): linear single-implementer on branch in main
+checkout — worktrees dropped (Drive FUSE overhead > isolation value now).
 
 ## 2. State
-- Repo: https://github.com/Aviteshmurmu19/beets-android-wheels (public).
-  `protect-main` ruleset active (PR required, no force push/deletion); status checks to be added after Task 8.
-- Task 1 (scaffold + manifest parser): PR pending this update; reviewer Approved
-  (13/13 spec, 0 Critical/Important), tester PASS all. Commit `60b7a72`.
-- Task 2 (secret-safe loguru): merged via PR #2 (`46a7a3c`, merge `a9a630f`);
-  reviewer Approved, tester PASS incl. adversarial secret-leak probes.
-- `pyproject.toml` synthesized at Task 1×2 merge: dev deps declared in BOTH
-  `[dependency-groups]` (for `uv run`) and `[project.optional-dependencies]`
-  (for `uv sync --extra dev`) — reviewer-adjudicated; keep lists in sync.
-- Coding env on Drive FUSE: always `UV_CACHE_DIR=/tmp/opencode/uv-cache` and
-  `UV_PROJECT_ENVIRONMENT=/tmp/opencode/<task>-venv` (in-tree .venv symlink fails).
+- Repo: https://github.com/Aviteshmurmu19/beets-android-wheels (public);
+  `protect-main` ruleset (PR required). main @ 4dd9d0f (PR #9 merge).
+- Tasks 1–8 merged (PRs #2–#9). Live CI on PR #9: ci-lint ✅, jellyfish ✅, lap ✅.
+- Recorded fix-round rulings (Task 8): uv.lock committed (setup-uv cache glob);
+  packages.toml import_test = full `python -c "..."` commands (cibuildwheel Android
+  test-command rule — phone docs run import_test verbatim); lap unblocked via
+  CIBW_XBUILD_FILES_ANDROID="" (host numpy headers, no upstream patch);
+  jellyfish 16 KB via generic RUSTFLAGS in CIBW_ENVIRONMENT_ANDROID (quoted form),
+  target-specific CARGO_TARGET flags kept (insufficient alone — maturin drops them).
+- Debts parked: DT_NEEDED verification unimplemented (Minor unless claimed);
+  17 tag-pinned actions (SHA-pin follow-up); uv.lock now committed.
+- Env (Drive FUSE): UV_CACHE_DIR=/tmp/opencode/uv-cache, UV_PROJECT_ENVIRONMENT=/tmp/opencode/<name>-venv.
 
 ## 3. Checks Run
-- Task 1: RED ModuleNotFoundError → GREEN 3 passed; ruff+shellcheck clean;
-  CLI both targets emit `{"include":[jellyfish, lap]}`; adversarial manifest
-  cases (empty version/import_test, unknown target, frozen dataclass) PASS.
-- Task 2: RED ModuleNotFoundError → GREEN 1 passed; adversarial: alternate
-  sentinel absent from stderr+JSONL, jsonl_path=None, nested parents, WARNING filter — PASS.
-- Merged tree (main+Task1): `uv run pytest -v` 4 passed; `uv sync --extra dev` OK;
-  `ruff check scripts tests` clean. NOTE: `ruff check .` fails only on vendored
-  skill scripts (.agents/.opencode) — Task 8 ci-lint must scope ruff to `scripts tests`
-  (orchestrator ruling recorded in SDD ledger).
-- Skills: Superpowers 15 in `.opencode/skills/` + 10 via skills CLI in
-  `.agents/skills/` (pinned `skills-lock.json`) + project `upstream-wheel-management`.
-  Load per root AGENTS.md Required Skills before each task.
+- Local (Task 8 tester): actionlint/yamllint/shellcheck/ruff(pytest 21) all PASS.
+- Live PR #9 final: Lint and test pass 25s; Prepare matrix pass; Build jellyfish
+  pass 6m25s; Build lap pass 5m8s. Runs 49579857350 / 49579857397.
 
 ## 4. Verbatim Failure Excerpt
-None outstanding. (Historical, resolved: Drive FUSE `failed to symlink file ...
-.venv/bin/python ... Input/output error (os error 5)` — fix is UV_PROJECT_ENVIRONMENT off-Drive.)
+None outstanding. (Resolved, for the record: jellyfish verify
+`PT_LOAD p_align 0x1000 is below 0x4000` — fixed by generic RUSTFLAGS above.)
 
 ## 5. Next Single Step / Blocker
-Dispatch Batch B implementers (Tasks 3–7, parallel worktrees, load
-`test-driven-development` + `upstream-wheel-management` + `uv` first); fresh
-reviewer+tester per task; orchestrator merges sequentially and updates this file.
-Blocker: none. Later notes: Pages at Task 8 only; consider committing uv.lock;
-consider repo-scoped fine-grained PAT replacing broad classic PAT for agents.
+Task 9 implementer (linear, this branch): build-termux.yml + publish-pages termux
+wiring + testing-on-phones.md; orchestrator pushes PR, watches live CI, whiplashes
+fixes to same session. Then whole-branch final review (superpowers finishing-a-development-branch).
+Blocker: none known; Termux Docker cross-build is the main live-CI risk.
