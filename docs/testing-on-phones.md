@@ -57,8 +57,61 @@ python -c "import lap, numpy as np; lap.lapjv(np.array([[1.0, 2.0], [2.0, 1.0]])
 Expected: both commands exit with no output and a zero exit status. Any
 `ImportError`, assertion failure, or "No matching distribution found"
 error means the wheel for that phone's arch is missing or wrong — record
-the phone, Android version, and verbatim error, and report it. Do not
-retry without `--only-binary=:all:`.
+the phone, Android version, and verbatim error, and report it (using the
+info-capture section below). Do not retry without `--only-binary=:all:`.
+
+## If it fails: capture phone + environment info first
+
+The agent debugging this runs in Colab and has **no access to your phones** —
+it can only reason from what you paste. An error log alone is usually not
+enough: the same message can mean a wheel is missing for your arch/Python,
+the index did not load, NumPy is absent, or a `.so` fails to link, and each
+cause has a different fix. The read-only commands below (safe to run any
+time, before or after a failure) capture exactly the variables needed to
+tell those apart. Paste their full output **plus the verbatim error** when
+you report a failure:
+
+```sh
+getprop ro.product.model
+getprop ro.build.version.release
+getprop ro.build.version.sdk
+getprop ro.product.cpu.abi
+uname -m
+python --version; pip --version
+python -c "import sysconfig, os; print(sysconfig.get_platform()); print('page_size:', os.sysconf('SC_PAGE_SIZE'))"
+python -c "import numpy; print('numpy', numpy.__version__)"
+curl -s -o /dev/null -w 'termux index: %{http_code}\n' https://Aviteshmurmu19.github.io/beets-android-wheels/termux/simple/jellyfish/
+df -h "$HOME" | tail -1
+```
+
+If pip said "No matching distribution found", also capture the verbose log —
+it shows exactly which wheel files pip considered, accepted, or rejected
+for this device's tags (usually the single most useful artifact):
+
+```sh
+pip install -v --force-reinstall --only-binary=:all: --extra-index-url https://Aviteshmurmu19.github.io/beets-android-wheels/termux/simple/ jellyfish lap 2>&1 | tail -n 100
+```
+
+For a fuller dump, `termux-info` prints device, Termux, and package versions
+(it is long). Deliberately **not** included above: `env`/`printenv` dumps —
+they are unnecessary here and can leak tokens if any are set.
+
+| Symptom | Likely cause | Info above that confirms it |
+|---|---|---|
+| `No matching distribution found` | No wheel for this arch or Python version, **or** index unreachable | `ro.product.cpu.abi` + Python version vs the wheel filenames in the verbose log; index `curl` code (200 = reachable, so the wheel truly is missing) |
+| `ModuleNotFoundError: numpy` | Step 1 (`python-numpy`) skipped/not installed | numpy probe line errors |
+| `ImportError` naming a `.so` (e.g. `cannot load library` / `undefined symbol`) | Wheel was chosen but its native library doesn't link/load on this device | Which exact `.whl` filename pip installed (verbose log) — the agent can then download that same wheel in CI-land and inspect its ELF `DT_NEEDED`/`p_align` |
+| `AssertionError` from the import test | Right wheel installed, wrong behaviour | Python version + wheel filename; treat as a real bug report with both `python -c` lines' output |
+| Termux arch surprises (`uname -m` ≠ `ro.product.cpu.abi`) | Termux was installed for a different arch than the phone reports | Both values together — pip follows the Termux/Python side, the phone side explains mismatches |
+
+What the agent can do with this, without your phones: download the identical
+wheel by filename in Colab, inspect its ELF headers and hashes, compare
+against the live index, and classify the failure as *expected-missing*
+(wheel doesn't exist for that combo yet), *our bug* (wheel exists but is
+rejected/broken), or *environment* (precondition/network). What it still
+cannot see: on-device SELinux/exec restrictions that only surface when
+loading the `.so` — those present as the `ImportError` row above, with the
+exact loader message needed as evidence.
 
 ## Android app / PEP 738 (Android 10, 15, 16 `v8a` phones only)
 
