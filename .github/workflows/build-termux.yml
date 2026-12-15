@@ -279,7 +279,7 @@ jobs:
         if: always()
         run: |
           uv run python -m scripts.write_summary \
-            --results-dir results --report reports/latest-status.md --stage "Stage 2"
+            --results-dir results --report reports/latest-status.md --stage "Stage 2" --fail-on-empty
 
       - name: Upload artifacts
         if: always()

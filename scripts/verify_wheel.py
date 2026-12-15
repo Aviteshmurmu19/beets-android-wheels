@@ -1,4 +1,4 @@
-"""Verify PEP 425 wheel tags and 16 KB ELF page alignment."""
+"""Verify PEP 425 wheel tags, 16 KB ELF page alignment, and DT_NEEDED libs."""
 
 import argparse
 import io
@@ -56,8 +56,24 @@ def _is_android_app_platform(platform: str) -> bool:
     return platform.startswith("android_24_") and platform.endswith(_ANDROID_APP_ABIS)
 
 
+def _is_forbidden_dt_needed(lib: str) -> bool:
+    return lib == "libc.so.6" or lib.startswith(("ld-linux", "libstdc++.so"))
+
+
+def _dt_needed_libs(segment: object) -> list[str]:
+    iter_tags = getattr(segment, "iter_tags", None)
+    if iter_tags is None:
+        return []
+    libs: list[str] = []
+    for tag in iter_tags():
+        lib = getattr(tag, "needed", None)
+        if isinstance(lib, str) and lib:
+            libs.append(lib)
+    return libs
+
+
 def verify_wheel(wheel_path: Path, expected_target: str) -> WheelCheckResult:
-    """Check *wheel_path* tags for *expected_target* and 16 KB-align its .so files."""
+    """Check *wheel_path* tags, 16 KB-align its .so files, and reject glibc DT_NEEDED."""
     errors: list[str] = []
     page_size_ok = True
 
@@ -109,6 +125,20 @@ def verify_wheel(wheel_path: Path, expected_target: str) -> WheelCheckResult:
                 if requires_16kb:
                     page_size_ok = False
                 continue
+            for segment in segments:
+                if segment.header.p_type != "PT_DYNAMIC":
+                    continue
+                try:
+                    needed_libs = _dt_needed_libs(segment)
+                except (ELFError, EOFError, IndexError, ValueError, struct.error) as exc:
+                    errors.append(f"{member}: invalid ELF: {exc}")
+                    continue
+                for lib in needed_libs:
+                    if _is_forbidden_dt_needed(lib):
+                        errors.append(
+                            f"{member}: DT_NEEDED {lib} is a forbidden "
+                            f"desktop/glibc library for {expected_target}"
+                        )
             if not requires_16kb:
                 continue
             for segment in segments:

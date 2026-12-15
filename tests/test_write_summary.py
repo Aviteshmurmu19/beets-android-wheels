@@ -222,3 +222,47 @@ def test_main_exit_codes_all_pass_zero_any_fail_one(tmp_path: Path, monkeypatch)
     # page_size_ok=False must fail (exit 1) even when ok=True.
     assert run_main([{**passed, "page_size_ok": False, "errors": []}]) == 1
     assert run_main([{**passed, "ok": False, "errors": ["boom"]}]) == 1
+
+
+def test_main_fail_on_empty_empty_dir_exit_1_report_written(tmp_path: Path, monkeypatch):
+    rdir = tmp_path / "results"
+    rdir.mkdir()
+    report = tmp_path / "latest-status.md"
+    monkeypatch.setattr(
+        sys,
+        "argv",
+        [
+            "write_summary.py",
+            "--results-dir",
+            str(rdir),
+            "--report",
+            str(report),
+            "--stage",
+            "Stage 1",
+            "--fail-on-empty",
+        ],
+    )
+    assert main() == 1
+    assert report.exists()
+    assert "No wheels were checked" in report.read_text(encoding="utf-8")
+
+
+def test_main_without_fail_on_empty_empty_dir_exit_0(tmp_path: Path, monkeypatch):
+    rdir = tmp_path / "results"
+    rdir.mkdir()
+    report = tmp_path / "latest-status.md"
+    monkeypatch.setattr(
+        sys,
+        "argv",
+        [
+            "write_summary.py",
+            "--results-dir",
+            str(rdir),
+            "--report",
+            str(report),
+            "--stage",
+            "Stage 1",
+        ],
+    )
+    assert main() == 0
+    assert report.exists()

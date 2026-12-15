@@ -29,9 +29,16 @@ Applies to every test phone:
 | Phone 4 | Android 15 | `aarch64` | `v8a` (`arm64-v8a`) |
 | Phone 5 | Android 16 | `aarch64` | `v8a` (`arm64-v8a`) |
 
-Prerequisite: Termux with Python installed (e.g. `pkg install python`).
+Step 1 — install Python and NumPy in Termux (UNTESTED on physical hardware;
+see the status note at the top of this file):
 
-Install `jellyfish` and `lap` binary-only from the Termux index. The
+```sh
+pkg install python python-numpy -y
+```
+
+NumPy is needed so `lap`'s `numpy` import resolves on Termux.
+
+Step 2 — install `jellyfish` and `lap` binary-only from the Termux index. The
 `--only-binary=:all:` flag guarantees pip can never silently fall back to
 compiling from source on the phone:
 
