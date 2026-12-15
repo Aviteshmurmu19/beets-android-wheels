@@ -99,7 +99,7 @@ jobs:
           (cd termux-build && cp -rn ./tur-repo/* ./ && rm -rf ./tur-repo && ./setup-environment.sh)
 
       # Generate an ephemeral TUR recipe (never committed) following the
-      # tur-pypi-313/python3.13-*/build.sh pattern: build the already
+      # tur-pypi-314/python3.14-*/build.sh pattern: build the already
       # SHA-verified PyPI sdist with build-python and let
       # tur_build_wheel.sh harvest dist/*.whl into output/.
       - name: Generate ephemeral Termux package recipe
@@ -135,7 +135,7 @@ jobs:
           )
           cross_deps = [f"'{req}'" for req in build_requires]
           if rust:
-              cross_deps.append("'maturin'")
+              cross_deps.append("'maturin<1.13'")
           lines = [
               f'TERMUX_PKG_HOMEPAGE="https://pypi.org/project/{name}/"',
               f'TERMUX_PKG_DESCRIPTION="Wheel for {name} {version} built by beets-android-wheels"',
@@ -151,7 +151,7 @@ jobs:
           if cross_deps:
               lines.append(f'TERMUX_PKG_PYTHON_CROSS_BUILD_DEPS="{", ".join(cross_deps)}"')
           lines += [
-              "TERMUX_PYTHON_VERSION=3.13",
+              "TERMUX_PYTHON_VERSION=3.14",
               "TERMUX_PYTHON_HOME=$TERMUX_PREFIX/lib/python${TERMUX_PYTHON_VERSION}",
               "TERMUX_PYTHON_CROSSENV_PREFIX=$TERMUX_PKG_BUILDDIR/python${TERMUX_PYTHON_VERSION/./}-crossenv-prefix-$TERMUX_ARCH",
               "TERMUX_PYTHON_CROSSENV_BUILDHOME=$TERMUX_PYTHON_CROSSENV_PREFIX/build/lib/python${TERMUX_PYTHON_VERSION}",
@@ -169,6 +169,7 @@ jobs:
                   "    export CARGO_BUILD_TARGET=${CARGO_TARGET_NAME}",
                   "    export PYO3_CROSS_PYTHON_VERSION=$TERMUX_PYTHON_VERSION",
                   "    export PYO3_CROSS_LIB_DIR=$TERMUX_PREFIX/lib",
+                  "    export PYTHONPATH=$TERMUX_PREFIX/lib/python${TERMUX_PYTHON_VERSION}/site-packages",
                   '    export ANDROID_API_LEVEL="$TERMUX_PKG_API_LEVEL"',
               ]
           lines += [
@@ -180,7 +181,7 @@ jobs:
               "}",
               "",
           ]
-          package_dir = Path("termux-build/tur-pypi-313") / f"python3.13-{name}"
+          package_dir = Path("termux-build/tur-pypi-314") / f"python3.14-{name}"
           package_dir.mkdir(parents=True, exist_ok=True)
           (package_dir / "build.sh").write_text("\n".join(lines), encoding="utf-8")
           print(f"wrote {package_dir / 'build.sh'}")
@@ -192,7 +193,7 @@ jobs:
       - name: Build Termux wheel in package-builder container
         env:
           MATRIX_ARCH: ${{ matrix.arch }}
-          PACKAGE_NAME: "python3.13-${{ matrix.name }}"
+          PACKAGE_NAME: "python3.14-${{ matrix.name }}"
         run: |
           echo "::group::Building $PACKAGE_NAME ($MATRIX_ARCH)"
           (cd termux-build && ./scripts/run-docker.sh -d ./build-package.sh -I -C -a "$MATRIX_ARCH" "$PACKAGE_NAME")
