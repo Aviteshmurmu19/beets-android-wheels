@@ -8,8 +8,13 @@ txt deleted after extraction; source chat archive `Docs/Chats 01.md` kept locall
 gitignored, not committed).
 
 ## 2. State
-- Repo: local git initialized in `JustBeetIt/`, branch `main`, first commit = this setup.
-- GitHub remote: not yet created (do before Task 1 pushes; beets-android-wheels).
+- Repo: https://github.com/Aviteshmurmu19/beets-android-wheels (public, created
+  2026-12-15 via REST API — GraphQL `gh repo create` failed once with EC02).
+  Local `main` pushed to `origin`; `gh auth setup-git` configured for pushes.
+  Owner token already had classic `repo` + `workflow` scopes — no re-auth needed.
+- Branch protection: `protect-main` ruleset (PR required before merge, no force
+  push/deletion). Required status checks to be added after Task 8 creates
+  `ci-lint.yml` (requiring not-yet-existing checks would block all merges).
 - Nested AGENTS.md network: root + scripts/, tests/, .github/, colab/, reports/, docs/.
 - Skills: Superpowers 15 skills in `.opencode/skills/` (obra/superpowers
   `522986dabe61efd8bee711a6ffe30df679cf6195`); plus `.agents/skills/` via
@@ -36,6 +41,8 @@ None (no failures outstanding). Note: first `uv tool install` attempt failed wit
 on Google Drive FUSE; fixed by redirecting UV_CACHE_DIR to /tmp (see above).
 
 ## 5. Next Single Step / Blocker
-Create GitHub repo `beets-android-wheels` + protect `main` (PR + checks required),
-then dispatch Task 1 implementer subagent (load `test-driven-development` first).
-Blocker: none.
+Dispatch Task 1 implementer subagent (load `test-driven-development` first) on
+branch `feat/task-1-scaffold-manifest`; reviewer checks interfaces before Task 2.
+Blocker: none. Note for later: enable Pages only at publish-pages time (Task 8);
+consider replacing the broad classic PAT with a repo-scoped fine-grained PAT for
+agent use (owner credential hygiene, not a functional blocker).
