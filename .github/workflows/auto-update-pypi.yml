@@ -1,0 +1,42 @@
+name: Auto-update PyPI Packages
+
+on:
+  schedule:
+    - cron: "0 6 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  update:
+    name: Open update PR
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Set up uv
+        uses: astral-sh/setup-uv@v4
+        with:
+          enable-cache: true
+
+      - name: Check PyPI for updates and apply bumps
+        run: uv run python -m scripts.check_pypi_updates --manifest packages.toml --apply
+
+      - name: Open pull request
+        uses: peter-evans/create-pull-request@v6
+        with:
+          token: ${{ github.token }}
+          commit-message: "chore(deps): bump packages from PyPI"
+          title: "chore(deps): bump packages from PyPI"
+          body: |
+            Automated weekly bumps from `scripts/check_pypi_updates.py --apply`.
+            Packages with official upstream Android wheels are skipped.
+          branch: chore/auto-update-pypi
+          delete-branch: true

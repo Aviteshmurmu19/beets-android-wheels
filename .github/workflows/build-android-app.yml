@@ -1,0 +1,140 @@
+name: Build Android App Wheels
+
+on:
+  workflow_dispatch:
+  workflow_call:
+  pull_request:
+    paths:
+      - packages.toml
+      - "scripts/**"
+      - .github/workflows/build-android-app.yml
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  prepare:
+    name: Prepare matrix
+    runs-on: ubuntu-latest
+    outputs:
+      matrix: ${{ steps.matrix.outputs.matrix }}
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Set up uv
+        uses: astral-sh/setup-uv@v4
+        with:
+          enable-cache: true
+
+      - name: Build matrix from packages.toml
+        id: matrix
+        run: |
+          echo "matrix=$(uv run python -m scripts.manifest --manifest packages.toml --target android-app)" >> "$GITHUB_OUTPUT"
+
+  build:
+    name: Build ${{ matrix.name }}
+    needs: prepare
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.prepare.outputs.matrix) }}
+    env:
+      CIBW_PLATFORM: android
+      CIBW_ARCHS_ANDROID: "arm64_v8a x86_64"
+      CIBW_BUILD: "cp313-* cp314-*"
+      ANDROID_API_LEVEL: "24"
+      CIBW_TEST_COMMAND: "${{ matrix.import_test }}"
+      CARGO_TARGET_AARCH64_LINUX_ANDROID_RUSTFLAGS: "-C link-arg=-Wl,-z,max-page-size=16384"
+      CARGO_TARGET_X86_64_LINUX_ANDROID_RUSTFLAGS: "-C link-arg=-Wl,-z,max-page-size=16384"
+      CIBW_ENVIRONMENT_ANDROID: 'RUSTFLAGS="-C link-arg=-Wl,-z,max-page-size=16384"'
+      # No Android numpy wheels exist for cibuildwheel's default xbuild-files
+      # overwrite step; use host-platform numpy headers for cross-builds.
+      CIBW_XBUILD_FILES_ANDROID: ""
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Set up uv
+        uses: astral-sh/setup-uv@v4
+        with:
+          enable-cache: true
+
+      - name: Set up Rust Android targets
+        if: ${{ matrix.rust }}
+        uses: actions-rust-lang/setup-rust-toolchain@v1
+        with:
+          target: aarch64-linux-android,x86_64-linux-android
+
+      - name: Fetch sdist from PyPI
+        env:
+          MATRIX_NAME: ${{ matrix.name }}
+          MATRIX_VERSION: ${{ matrix.version }}
+        run: |
+          uv run python -m scripts.fetch_sdist \
+            --name "$MATRIX_NAME" --version "$MATRIX_VERSION" --dest sdist-download
+
+      - name: Extract sdist
+        id: extract
+        run: |
+          mkdir -p extracted
+          for archive in sdist-download/*.tar.gz; do
+            [ -e "$archive" ] || continue
+            tar -xzf "$archive" -C extracted
+          done
+          for archive in sdist-download/*.zip; do
+            [ -e "$archive" ] || continue
+            unzip -q "$archive" -d extracted
+          done
+          extracted_dirs=(extracted/*)
+          echo "extracted_dir=${extracted_dirs[0]}" >> "$GITHUB_OUTPUT"
+
+      - name: Build Android wheels with cibuildwheel
+        env:
+          EXTRACTED_DIR: ${{ steps.extract.outputs.extracted_dir }}
+          MATRIX_NAME: ${{ matrix.name }}
+        run: |
+          echo "::group::Building $MATRIX_NAME"
+          uvx cibuildwheel --output-dir wheelhouse "$EXTRACTED_DIR"
+          echo "::endgroup::"
+
+      - name: Verify wheels
+        run: |
+          shopt -s nullglob
+          wheels=(wheelhouse/*.whl)
+          if [ "${#wheels[@]}" -eq 0 ]; then
+            echo "::error::No wheels were built."
+            exit 1
+          fi
+          status=0
+          for wheel in "${wheels[@]}"; do
+            stem="$(basename "$wheel" .whl)"
+            uv run python -m scripts.verify_wheel \
+              --wheel "$wheel" --target android-app --result-json "results/${stem}.json" || status=1
+          done
+          exit "$status"
+
+      - name: Write summary
+        if: always()
+        run: |
+          uv run python -m scripts.write_summary \
+            --results-dir results --report reports/latest-status.md --stage "Stage 1"
+
+      - name: Upload artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: android-app-${{ matrix.name }}
+          path: |
+            wheelhouse/*.whl
+            results/*.json
+            reports/*
+          if-no-files-found: warn
