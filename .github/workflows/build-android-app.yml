@@ -53,6 +53,9 @@ jobs:
       CIBW_TEST_COMMAND: "${{ matrix.import_test }}"
       CARGO_TARGET_AARCH64_LINUX_ANDROID_RUSTFLAGS: "-C link-arg=-Wl,-z,max-page-size=16384"
       CARGO_TARGET_X86_64_LINUX_ANDROID_RUSTFLAGS: "-C link-arg=-Wl,-z,max-page-size=16384"
+      # No Android numpy wheels exist for cibuildwheel's default xbuild-files
+      # overwrite step; use host-platform numpy headers for cross-builds.
+      CIBW_XBUILD_FILES_ANDROID: ""
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
