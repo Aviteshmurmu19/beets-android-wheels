@@ -1,0 +1,27 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "beets-android-wheels"
+version = "0.1.0"
+description = "Zero-fork CI/CD repository that compiles, verifies, and publishes Android wheels"
+requires-python = ">=3.13"
+dependencies = [
+    "loguru>=0.7",
+    "pyelftools>=0.31",
+    "packaging>=24.0",
+    "httpx>=0.28",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.0",
+    "ruff>=0.8",
+]
+
+[tool.hatch.build.targets.wheel]
+packages = ["scripts"]
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
