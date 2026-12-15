@@ -48,7 +48,7 @@ if ! command -v actionlint >/dev/null 2>&1; then
     actionlint_dir="$(mktemp -d)"
     curl -sSfL "https://raw.githubusercontent.com/rhysd/actionlint/main/scripts/download-actionlint.bash" \
         -o "$actionlint_dir/download-actionlint.bash"
-    bash "$actionlint_dir/download-actionlint.bash" "$actionlint_dir"
+    bash "$actionlint_dir/download-actionlint.bash" 1.7.12 "$actionlint_dir"
     mkdir -p "$HOME/.local/bin"
     install -m 0755 "$actionlint_dir/actionlint" "$HOME/.local/bin/actionlint"
     rm -rf "$actionlint_dir"
