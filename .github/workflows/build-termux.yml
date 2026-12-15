@@ -117,6 +117,8 @@ jobs:
           uv run python - <<'PY'
           import hashlib
           import os
+          import tarfile
+          import zipfile
           from pathlib import Path
 
           name = os.environ["MATRIX_NAME"]
@@ -129,6 +131,35 @@ jobs:
               raise SystemExit(f"expected exactly one sdist file, found {sdist_files}")
           sdist = sdist_files[0]
           sha256 = hashlib.sha256(sdist.read_bytes()).hexdigest()
+          top_names = []
+          try:
+              if sdist.name.endswith(".zip"):
+                  with zipfile.ZipFile(sdist) as zf:
+                      members = zf.namelist()
+              else:
+                  with tarfile.open(sdist) as tf:
+                      members = tf.getnames()
+              top_names = sorted({m.split("/", 1)[1] for m in members if "/" in m})
+          except Exception:
+              top_names = []
+          license_file = next(
+              (c for c in ("LICENSE", "LICENCE", "COPYING", "COPYRIGHT") if c in top_names),
+              next(
+                  (
+                      n
+                      for n in top_names
+                      if n.upper().startswith(("LICENSE", "LICENCE", "COPYING", "COPYRIGHT"))
+                  ),
+                  "",
+              ),
+          )
+          if license_file:
+              license_lines = [
+                  'TERMUX_PKG_LICENSE="custom"',
+                  f'TERMUX_PKG_LICENSE_FILE="{license_file}"',
+              ]
+          else:
+              license_lines = ['TERMUX_PKG_LICENSE="MIT"']
           common_deps = ", ".join(
               ["wheel", "build", "setuptools", "Cython"]
               + [f"'{req}'" for req in build_requires]
@@ -139,7 +170,7 @@ jobs:
           lines = [
               f'TERMUX_PKG_HOMEPAGE="https://pypi.org/project/{name}/"',
               f'TERMUX_PKG_DESCRIPTION="Wheel for {name} {version} built by beets-android-wheels"',
-              'TERMUX_PKG_LICENSE="LicenseRef-Unknown"',
+              *license_lines,
               'TERMUX_PKG_MAINTAINER="beets-android-wheels"',
               f"TERMUX_PKG_VERSION={version}",
               f"TERMUX_PKG_SRCURL=file:///home/builder/termux-packages/sdist-download/{sdist.name}",
