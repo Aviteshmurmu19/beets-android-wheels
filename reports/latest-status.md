@@ -1,49 +1,58 @@
-# Latest Status — beets-android-wheels (Repo 1) — Stages 1 & 2 COMPLETE
+# Latest Status — beets-android-wheels (Repo 1) — Checks 01 follow-up COMPLETE, publish live-verified
 
 ## 1. Stage & Current Goal
-Plan complete: Tasks 1–9 (wheel factory: PEP 738 Android-app wheels + Termux wheels,
-CI/CD, Pages indexes) implemented, reviewed, and live-CI proven. Next project is
-Stage 3 (separate future Repo 2 `beets-android`: Kotlin/Compose/Chaquopy app) —
-not started. Final whole-branch review: READY-WITH-DEBTS, exit gates MET
-(`.superpowers/sdd/2026-12-15-beets-android-wheels-stage1-stage2/final-review.md`).
+Checks 01 follow-up complete: independent cross-check + Task B (DT_NEEDED,
+--fail-on-empty) + Task A (publish guards, release ZIPs, live verify) + bootstrap
+fix implemented, reviewed, merged, and live-CI proven. Next: owner runs the
+5-phone hardware test, then Stage 3 planning (separate future Repo 2
+`beets-android`). Helper audit's phantom P0 (all wheels 404) refuted with
+evidence; its verified-true items are all fixed (see Docs report).
 
 ## 2. State
 - Repo: https://github.com/Aviteshmurmu19/beets-android-wheels (public);
-  `protect-main` ruleset (PR required). main @ 6a8cab3 (PR #17) + this wrap-up PR pending.
-- LIVE indexes (verified HTTP 200, publish run 49601771295 all-success):
+  `protect-main` ruleset (PR required) + required check `Lint and test`
+  (integration 15368, strict) — note: context is the job name, NOT `ci-lint`.
+  main @ ae6e678 (PR #21) + this wrap-up PR pending.
+- Merged: #19 Task B (2a2f706, DT_NEEDED + --fail-on-empty), #20 Task A
+  (5cfffcc, guards/ZIPs/live-verify/docs), #22 verify-URL fix (9f4d0c4),
+  #21 bootstrap actionlint pin (ae6e678). All reviewer Approved-with-minors.
+- LIVE indexes (publish run 49648489528 SUCCESS, all steps incl. new
+  "Verify live wheel downloads"; predecessor run 49644943171 failed, see §4):
   - Android: https://aviteshmurmu19.github.io/beets-android-wheels/android/simple/
   - Termux: https://aviteshmurmu19.github.io/beets-android-wheels/termux/simple/
-  Both serve jellyfish 1.3.0 + lap 0.5.14 wheels with #sha256= links (Termux incl. armeabi_v7a).
-- Execution model used: subagent-driven (fresh implementer + reviewer + tester per
-  task), parallel batches only where file-disjoint, linear single-branch after
-  owner ruling (worktrees dropped). Local clones under /tmp/opencode/reference-repos/
-  (never committed) for upstream reading.
+  Independent post-publish check: 14/14 wheel URLs HTTP 200; sampled downloads
+  (android jellyfish cp314 arm64, termux lap cp314 arm64) SHA-256-match fragments.
 
 ## 3. Checks Run
-- Per-task gates: reviewer Approved + tester PASS on every task (see SDD reports);
-  full suite 25 passed (Tasks 1–7 + F1 fix tests).
-- Live CI: PR #9 jellyfish/lap Android builds ✅; PR #15 all 6 Termux legs ✅;
-  publish dispatch 49601771295: 10/10 builds + publish ✅ (after reusable-concurrency fix PR #17).
-- Dependabot F2 processed: PRs #10–14 merged (setup-uv v7, rust-toolchain v2,
-  download-artifact v8, upload-pages v5, deploy-pages v5); node20 warnings remain
-  only where latest majors still target node20 (checkout v4 etc.) — non-breaking.
-- Wrap-up gates: actionlint/yamllint/ruff/pytest re-run on this branch before PR.
+- Per-task gates: implementer + fresh reviewer per task (Spec ✅ both, 0 Critical/
+  0 Important; 13 minors parked in SDD ledger). Full suite 30 passed (25 + 5 new:
+  DT_NEEDED x3 incl. 32-bit, --fail-on-empty x2). ruff/actionlint/yamllint/
+  shellcheck clean on merged main @5cfffcc and on every PR head.
+- PR CI: #19/#20 all Android+Termux build legs PASS (DT_NEEDED + --fail-on-empty
+  exercised live in build workflows); #21/#22 Lint and test PASS.
+- Publish: run 49648489528 — 10/10 builds + publish + Deploy + Verify live
+  wheel downloads all success. Verify-step log: Verified android jellyfish
+  cp313 sha256=c8c23613…, Verified termux jellyfish cp314 sha256=75c8eb88….
 
 ## 4. Verbatim Failure Excerpt
-None outstanding. Key resolved failures, for the record: setup-uv cache glob
-(uv.lock committed); cibuildwheel Android test-command rule (import_test now full
-`python -c "..."`); lap numpy xbuild (CIBW_XBUILD_FILES_ANDROID=""); jellyfish
-16KB (generic RUSTFLAGS via CIBW_ENVIRONMENT_ANDROID); Termux python 3.13->3.14
-upstream move + recipe chain; reusable-workflow concurrency collision in publish.
+Run 49644943171 (first post-#20 publish; resolved by rerun + PR #22):
+```
+Fetching artifact metadata for "github-pages" in this workflow run
+Found 8 artifact(s)
+##[error]Fetching artifact metadata failed. Is githubstatus.com reporting issues with API requests, Pages, or Actions? Please re-run the deployment at a later time.
+PAGES_BASE_URL: https://Aviteshmurmu19.github.io/Aviteshmurmu19/beets-android-wheels
+##[error]Failed to verify live android wheel download from https://Aviteshmurmu19.github.io/Aviteshmurmu19/beets-android-wheels/android/simple/jellyfish/ after 12 attempts
+```
+Attempt 1 = transient deploy-pages metadata failure (rerun of failed jobs
+deployed OK). Attempt 2 = verify-step bug: `github.repository` (owner/repo)
+duplicated owner in Pages path; fixed in #22 via `github.event.repository.name`.
 
 ## 5. Next Single Step / Blocker
-Owner: run docs/testing-on-phones.md on the 5 physical phones (binary-only pip
-install from the live Termux index; Android-app smoke needs Stage 3 Chaquopy app).
-Debts (non-blocking, tracked): DT_NEEDED verification unimplemented in
-verify_wheel.py (doc corrected 2026-12-15; becomes Important if ever claimed —
-Android mitigated by cibuildwheel import test, Termux has none); 23 tag-pinned
-actions (SHA-pin follow-up, Dependabot-maintained majors acceptable meanwhile);
-Termux verify accepts any platform tag (arch control = matrix leg + TUR
-normalization); release assets exclude Termux wheels; companion spec file
-(docs/superpowers/specs/...) never created — design record lives in plan + reports.
-Blocker: none.
+Owner: run docs/testing-on-phones.md on the 5 phones (Termux Step 1 now
+`pkg install python python-numpy -y`, then binary-only pip from live Termux
+index; no on-device compiling, report verbatim failures). Then Stage 3 plan.
+Remaining debts (non-blocking): 13 parked reviewer minors (loudest: verify
+step lacks curl --max-time; ld-linux DT_NEEDED branch untested); 23 tag-pinned
+actions (SHA-pin later); tag-release ZIP path UNTESTED live (no tags yet);
+companion spec file still never created; bootstrap trailing ruff fallback
+noise (cosmetic, exit 0). Blocker: none.
