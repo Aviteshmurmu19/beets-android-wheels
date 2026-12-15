@@ -94,6 +94,20 @@ jobs:
             mkdir -p "site/termux/simple/$package"
             cp "$wheel" "site/termux/simple/$package/"
           done
+          cat > site/index.html <<'EOF'
+          <!DOCTYPE html>
+          <html>
+          <head><title>beets-android-wheels</title></head>
+          <body>
+          <h1>beets-android-wheels</h1>
+          <p>Android wheels for beets dependencies, built by CI. Two strictly separate indexes:</p>
+          <ul>
+          <li><a href="android/simple/">Android app (PEP 738) wheels</a> — for Chaquopy/standalone apps</li>
+          <li><a href="termux/simple/">Termux wheels</a> — for Termux on Android 7–17</li>
+          </ul>
+          </body>
+          </html>
+          EOF
 
       - name: Publish GitHub Release assets
         if: startsWith(github.ref, 'refs/tags/')
