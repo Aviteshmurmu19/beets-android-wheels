@@ -1,0 +1,87 @@
+name: Publish Pages
+
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Build Android app wheels
+    uses: ./.github/workflows/build-android-app.yml
+
+  publish:
+    name: Publish PEP 503 index to GitHub Pages
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Set up uv
+        uses: astral-sh/setup-uv@v4
+        with:
+          enable-cache: false
+
+      - name: Download wheel artifacts
+        uses: actions/download-artifact@v4
+        with:
+          pattern: android-app-*
+          path: downloaded-wheels
+
+      - name: Assemble wheelhouse and site
+        run: |
+          mkdir -p wheelhouse
+          find downloaded-wheels -name '*.whl' -exec cp {} wheelhouse/ \;
+          uv run python -m scripts.generate_pep503 \
+            --wheels-dir wheelhouse --output-dir site/android/simple
+          shopt -s nullglob
+          for wheel in wheelhouse/*.whl; do
+            filename="$(basename "$wheel")"
+            distribution="${filename%%-*}"
+            package="$(printf '%s' "$distribution" | tr '[:upper:]_' '[:lower:]-')"
+            mkdir -p "site/android/simple/$package"
+            cp "$wheel" "site/android/simple/$package/"
+          done
+
+      - name: Publish GitHub Release assets
+        if: startsWith(github.ref, 'refs/tags/')
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG_NAME: ${{ github.ref_name }}
+        run: |
+          if gh release view "$TAG_NAME" >/dev/null 2>&1; then
+            gh release upload "$TAG_NAME" wheelhouse/*.whl --clobber
+          else
+            gh release create "$TAG_NAME" wheelhouse/*.whl \
+              --title "$TAG_NAME" --target "$GITHUB_SHA"
+          fi
+
+      - name: Configure Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+
+      - name: Deploy to GitHub Pages
+        id: deploy
+        uses: actions/deploy-pages@v4
