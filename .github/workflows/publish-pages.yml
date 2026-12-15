@@ -60,6 +60,12 @@ jobs:
         run: |
           mkdir -p wheelhouse
           find downloaded-wheels -name '*.whl' -exec cp {} wheelhouse/ \;
+          shopt -s nullglob
+          android_wheels=(wheelhouse/*.whl)
+          if [ "${#android_wheels[@]}" -eq 0 ]; then
+            echo "::error::No Android wheels collected — refusing to publish empty index"
+            exit 1
+          fi
           uv run python -m scripts.generate_pep503 \
             --wheels-dir wheelhouse --output-dir site/android/simple
           shopt -s nullglob
@@ -72,6 +78,12 @@ jobs:
           done
           mkdir -p termux-wheelhouse
           find downloaded-termux-wheels -name '*.whl' -exec cp {} termux-wheelhouse/ \;
+          shopt -s nullglob
+          termux_wheels=(termux-wheelhouse/*.whl)
+          if [ "${#termux_wheels[@]}" -eq 0 ]; then
+            echo "::error::No Termux wheels collected — refusing to publish empty index"
+            exit 1
+          fi
           uv run python -m scripts.generate_pep503 \
             --wheels-dir termux-wheelhouse --output-dir site/termux/simple
           shopt -s nullglob
@@ -89,10 +101,14 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           TAG_NAME: ${{ github.ref_name }}
         run: |
+          (cd wheelhouse && zip -qr "../android-wheels-${TAG_NAME}.zip" ./*.whl)
+          (cd termux-wheelhouse && zip -qr "../termux-wheels-${TAG_NAME}.zip" ./*.whl)
           if gh release view "$TAG_NAME" >/dev/null 2>&1; then
-            gh release upload "$TAG_NAME" wheelhouse/*.whl --clobber
+            gh release upload "$TAG_NAME" \
+              "android-wheels-${TAG_NAME}.zip" "termux-wheels-${TAG_NAME}.zip" --clobber
           else
-            gh release create "$TAG_NAME" wheelhouse/*.whl \
+            gh release create "$TAG_NAME" \
+              "android-wheels-${TAG_NAME}.zip" "termux-wheels-${TAG_NAME}.zip" \
               --title "$TAG_NAME" --target "$GITHUB_SHA"
           fi
 
@@ -107,3 +123,48 @@ jobs:
       - name: Deploy to GitHub Pages
         id: deploy
         uses: actions/deploy-pages@v5
+
+      - name: Verify live wheel downloads
+        env:
+          PAGES_BASE_URL: "https://${{ github.repository_owner }}.github.io/${{ github.repository }}"
+        run: |
+          set -euo pipefail
+          verify_target() {
+            target="$1"
+            index_url="${PAGES_BASE_URL}/${target}/simple/jellyfish/"
+            ok=0
+            for attempt in $(seq 1 12); do
+              if index_html="$(curl -fsSL "$index_url" 2>/dev/null)"; then
+                href="$(printf '%s' "$index_html" | grep -oE 'href="[^"]+\.whl#sha256=[0-9a-fA-F]+"' | head -n 1 || true)"
+                if [ -n "$href" ]; then
+                  file_and_hash="${href#href=\"}"
+                  file_and_hash="${file_and_hash%\"}"
+                  wheel_file="$(printf '%s' "$file_and_hash" | cut -d'#' -f1)"
+                  wheel_file="${wheel_file##*/}"
+                  expected_hash="$(printf '%s' "$file_and_hash" | sed -n 's/.*#sha256=\([0-9a-fA-F]*\).*/\1/p')"
+                  wheel_url="${PAGES_BASE_URL}/${target}/simple/jellyfish/${wheel_file}"
+                  download_path="/tmp/${wheel_file}"
+                  if [ -n "$expected_hash" ] && curl -fsSL -o "$download_path" "$wheel_url" 2>/dev/null; then
+                    actual_hash="$(sha256sum "$download_path" | cut -d' ' -f1)"
+                    if [ "$actual_hash" = "$expected_hash" ]; then
+                      echo "Verified ${target} ${wheel_file} sha256=${actual_hash}"
+                      ok=1
+                      break
+                    else
+                      echo "::error::SHA256 mismatch for ${target} ${wheel_file}: expected ${expected_hash}, got ${actual_hash}"
+                    fi
+                  fi
+                fi
+              fi
+              if [ "$attempt" -lt 12 ]; then
+                echo "Live ${target} index not ready (attempt ${attempt}/12); retrying in 10s..."
+                sleep 10
+              fi
+            done
+            if [ "$ok" -ne 1 ]; then
+              echo "::error::Failed to verify live ${target} wheel download from ${index_url} after 12 attempts"
+              exit 1
+            fi
+          }
+          verify_target android
+          verify_target termux
