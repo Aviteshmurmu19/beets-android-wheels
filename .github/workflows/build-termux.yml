@@ -175,7 +175,7 @@ jobs:
               f"TERMUX_PKG_VERSION={version}",
               f"TERMUX_PKG_SRCURL=file:///home/builder/termux-packages/sdist-download/{sdist.name}",
               f"TERMUX_PKG_SHA256={sha256}",
-              'TERMUX_PKG_DEPENDS="libc++, python"',
+              'TERMUX_PKG_DEPENDS="libc++, python, python-pip"',
               f'TERMUX_PKG_PYTHON_COMMON_BUILD_DEPS="{common_deps}"',
               "TERMUX_PKG_BUILD_IN_SRC=true",
           ]
