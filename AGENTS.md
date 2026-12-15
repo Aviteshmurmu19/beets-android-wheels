@@ -64,7 +64,9 @@ Starting a task without loading its skill is a process violation.
 | Amending the plan | `writing-plans` |
 | Parallelising independent tasks (e.g. 8 ∥ 9 prep) | `dispatching-parallel-agents` |
 | Writing pytest suites (Tasks 1–7, alongside TDD) | `python-testing-patterns` |
-| Authoring/reviewing workflows in `.github/` (Tasks 8–9) | `github-actions-hardening` |
+| Any Python env / manifest / tooling work | `uv` (Astral official), `modern-python` (incl. its dependabot reference) |
+| Adding/updating a library in `packages.toml`; reading an upstream repo/PyPI release to decide its build | `upstream-wheel-management` (project skill, `.opencode/skills/`) **first**, then `python-pypi-package-builder` for packaging semantics |
+| Authoring/reviewing workflows in `.github/` (Tasks 8–9) | `authoring-github-workflows` (YAML correctness) + `github-actions-hardening` (security) + `github-actions-efficiency` (CI cost) |
 | Debugging failing GitHub PR checks / CI logs | `gh-fix-ci` |
 | Needing a capability no installed skill covers | `find-skills` — search, then verify installs/source/stars/audit **before** installing; never `--bypass-audit` |
 | Stage 3 Kotlin app (future Repo 2 only — not this repo) | `kotlin-specialist` |
@@ -74,7 +76,15 @@ Additional skills (installed 2026-12-15 via `npx skills add`, project-level in
 `$XDG_CONFIG_HOME/opencode/skills`): `find-skills` (vercel-labs/skills),
 `gh-fix-ci` (openai/skills, 12.8K installs), `github-actions-hardening`
 (github/awesome-copilot, 3.9K), `python-testing-patterns` (wshobson/agents, 43.7K),
-`kotlin-specialist` (Jeffallan/claude-skills, 5.9K).
+`kotlin-specialist` (Jeffallan/claude-skills, 5.9K), `uv` (astral-sh/agent-plugins,
+7.1K, Low risk), `modern-python` (trailofbits/skills, 11.3K, Low), 
+`python-pypi-package-builder` (github/awesome-copilot, 961 — just under the 1K bar
+but official GitHub/42K★ source, Low), `github-actions-efficiency`
+(github/awesome-copilot, 3.5K, Snyk MEDIUM W011 — same untrusted-content class),
+`authoring-github-workflows` (dotnet/skills, 5.3K, Low). Plus project-authored
+`upstream-wheel-management` (`.opencode/skills/`) — searched thoroughly 2026-12-15:
+no ecosystem skill covers cibuildwheel/Android wheel-building or credible
+Renovate/Dependabot management (all hits ≤353 installs), so that mindset is ours.
 
 ⚠️ **Skills run with full agent permissions — review before use.** Snyk flags
 `gh-fix-ci`/`find-skills` MEDIUM (W011: indirect prompt-injection via third-party
