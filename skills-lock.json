@@ -1,0 +1,40 @@
+{
+  "skills": {
+    "find-skills": {
+      "commit": "589a5553fa12fdb489a2b551c3a289f4db7ad4c4",
+      "computedHash": "eef1286b68248a1e06278bc21833a44f61d0bc9bea17a3191cc2a254b15313c7",
+      "skillPath": "skills/find-skills/SKILL.md",
+      "source": "vercel-labs/skills",
+      "sourceType": "github"
+    },
+    "gh-fix-ci": {
+      "commit": "49f948faa9258a0c61caceaf225e179651397431",
+      "computedHash": "c937071ab3bf10c67ce9ca4152f318de0d9fbb5a24e2652a7e7d5a760bbc31be",
+      "skillPath": "skills/.curated/gh-fix-ci/SKILL.md",
+      "source": "openai/skills",
+      "sourceType": "github"
+    },
+    "github-actions-hardening": {
+      "commit": "ecb02268b515947916b88e818aa253de7cab48e0",
+      "computedHash": "ce7df8e90622480a41ffae4a81c78dbf4de3a6965cc21a91693efdf15fb3284c",
+      "skillPath": "skills/github-actions-hardening/SKILL.md",
+      "source": "github/awesome-copilot",
+      "sourceType": "github"
+    },
+    "kotlin-specialist": {
+      "commit": "06f89ecb6b66044e720cc2d8c082546ee1c1e038",
+      "computedHash": "b86f1d8a359ffb686d87c562c58e87080aeb2b0955174d06ad7ae07fbe244d89",
+      "skillPath": "plugin/skills/kotlin-specialist/SKILL.md",
+      "source": "Jeffallan/claude-skills",
+      "sourceType": "github"
+    },
+    "python-testing-patterns": {
+      "commit": "ec7a90c03fcb6a453bf79e14de611b23d04c1c53",
+      "computedHash": "8113c05a831d4872c9294b0df26a335c09af423ee2e23d8b9b6817b300d96796",
+      "skillPath": "plugins/python-development/skills/python-testing-patterns/SKILL.md",
+      "source": "wshobson/agents",
+      "sourceType": "github"
+    }
+  },
+  "version": 2
+}
