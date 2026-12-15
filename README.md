@@ -50,9 +50,14 @@ python -c "import lap, numpy as np; lap.lapjv(np.array([[1.0, 2.0], [2.0, 1.0]])
 Expected: both `python -c` commands print nothing and exit 0. The
 `--only-binary=:all:` flag guarantees pip can never silently fall back to
 compiling from source on the phone. If you get `No matching distribution
-found` or an import error, the wheel for that arch is missing/wrong — record
-the device + Android version + verbatim error and report it; do not retry
-without `--only-binary=:all:`.
+found` or an import error, the wheel for that arch is missing/wrong — do not
+retry without `--only-binary=:all:`. Instead capture the phone/environment
+info block and verbose pip log from
+[`docs/testing-on-phones.md`](docs/testing-on-phones.md#if-it-fails-capture-phone--environment-info-first)
+(device, Android version, ABI, Python/pip versions, page size, index HTTP
+code) and report it with the verbatim error: the same error line can mean a
+missing wheel, an unreachable index, or a broken `.so`, and only that
+context tells them apart.
 
 ## Quick start — Android app (Chaquopy / PEP 738)
 
