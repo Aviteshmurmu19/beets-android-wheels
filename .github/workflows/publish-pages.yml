@@ -45,13 +45,13 @@ jobs:
           enable-cache: false
 
       - name: Download wheel artifacts
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           pattern: android-app-*
           path: downloaded-wheels
 
       - name: Download Termux wheel artifacts
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           pattern: termux-*
           path: downloaded-termux-wheels
