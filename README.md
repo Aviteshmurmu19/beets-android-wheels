@@ -33,23 +33,29 @@ PEP 738 app wheels link against stock Android/Bionic.
 
 ## Quick start — Termux (Android 7–17)
 
-> **Status: UNTESTED on physical hardware** (owner device testing in
-> progress, started 2026-12-15). The indexes above are live and CI-proven;
-> these on-device commands become "tested" per device only after they have
-> been run there. See [`docs/testing-on-phones.md`](docs/testing-on-phones.md).
+> **Status: PARTIALLY TESTED on physical hardware.** Phone 1 (Moto G (4),
+> Android 7 `v7a`) **passed** the full sequence below on 2026-12-15
+> (binary-only install + both import tests; required upgrading Termux
+> `libc++` 27c → 30 first). Phones 2–5 pending. See
+> [`docs/testing-on-phones.md`](docs/testing-on-phones.md).
 
 On each phone (Android 7/11 `armeabi-v7a`, Android 10/15/16 `arm64-v8a`):
 
 ```sh
-pkg install python python-numpy -y
-pip install --force-reinstall --only-binary=:all: --extra-index-url https://aviteshmurmu19.github.io/beets-android-wheels/termux/simple/ jellyfish lap
+pkg install python python-numpy libc++ -y
+pip install --only-binary=:all: --extra-index-url https://aviteshmurmu19.github.io/beets-android-wheels/termux/simple/ jellyfish lap
 python -c "import jellyfish; assert jellyfish.jaro_similarity('anri', 'anri') == 1.0"
 python -c "import lap, numpy as np; lap.lapjv(np.array([[1.0, 2.0], [2.0, 1.0]]))"
 ```
 
 Expected: both `python -c` commands print nothing and exit 0. The
 `--only-binary=:all:` flag guarantees pip can never silently fall back to
-compiling from source on the phone. If you get `No matching distribution
+compiling from source on the phone. Do **not** add `--force-reinstall`
+(it tries to reinstall Termux's apt NumPy from a binary index and fails —
+observed on Phone 1). `libc++` must be current: very old Termux installs
+ship `libc++ 27c`, whose `libc++_shared.so` lacks a symbol NumPy needs
+(`dlopen failed: cannot locate symbol "_ZNSt6__ndk113__hash_memory…"`);
+the install line above upgrades it. If you get `No matching distribution
 found` or an import error, the wheel for that arch is missing/wrong — do not
 retry without `--only-binary=:all:`. Instead capture the phone/environment
 info block and verbose pip log from
@@ -144,7 +150,8 @@ after every task and every failed CI run.
 
 - **Stage 1 (PEP 738 Android-app wheels):** ✅ live (above).
 - **Stage 2 (Termux wheels, Android 7–17):** ✅ live (above); physical-phone
-  testing in progress (see status note under Quick start).
+  testing in progress — Phone 1 (Android 7 `v7a`) passed 2026-12-15,
+  Phones 2–5 pending (see status note under Quick start).
 - **Stage 3 (separate future repo `beets-android`):** Kotlin + Jetpack
   Compose Material 3 + Chaquopy + a headless `beets_bridge` — planned, not
   started; begins only after the phone tests pass.
