@@ -190,11 +190,19 @@ def main() -> int:
         default=None,
         help="Step Summary path (default: $GITHUB_STEP_SUMMARY when set)",
     )
+    parser.add_argument(
+        "--fail-on-empty",
+        action="store_true",
+        help="Exit 1 when zero result JSONs were loaded",
+    )
     args = parser.parse_args()
     write_summary(
         args.results_dir, args.report, args.stage, step_summary_path=args.step_summary
     )
-    failed = any(not _passed(r) for r in _load_results(args.results_dir))
+    results = _load_results(args.results_dir)
+    failed = any(not _passed(r) for r in results)
+    if args.fail_on_empty and not results:
+        failed = True
     return 1 if failed else 0
 
 
