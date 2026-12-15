@@ -1,19 +1,35 @@
-[project]
-name = "beets-android-wheels"
-version = "0.1.0"
-description = "Zero-fork CI/CD for Android wheels (PEP 738 and Termux)"
-requires-python = ">=3.13"
-dependencies = ["loguru>=0.7", "pyelftools>=0.31", "packaging>=24.0", "httpx>=0.28"]
-
-[dependency-groups]
-dev = ["pytest>=8.0", "ruff>=0.8"]
-
-[project.optional-dependencies]
-dev = ["pytest>=8.0", "ruff>=0.8"]
-
 [build-system]
 requires = ["hatchling"]
 build-backend = "hatchling.build"
+
+[project]
+name = "beets-android-wheels"
+version = "0.1.0"
+description = "Zero-fork CI/CD repository that compiles, verifies, and publishes Android wheels"
+requires-python = ">=3.13"
+dependencies = [
+    "loguru>=0.7",
+    "pyelftools>=0.31",
+    "packaging>=24.0",
+    "httpx>=0.28",
+]
+
+# dev deps duplicated on purpose (reviewer-adjudicated at Tasks 1-2 merge):
+# [dependency-groups] serves plain `uv run pytest/ruff`;
+# [project.optional-dependencies] serves `uv sync --extra dev` (colab/bootstrap.sh).
+# Keep both lists in sync when bumping.
+
+[dependency-groups]
+dev = [
+    "pytest>=8.0",
+    "ruff>=0.8",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.0",
+    "ruff>=0.8",
+]
 
 [tool.hatch.build.targets.wheel]
 packages = ["scripts"]
