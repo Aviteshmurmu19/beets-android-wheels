@@ -1,57 +1,45 @@
 # Latest Status — beets-android-wheels (Repo 1)
 
 ## 1. Stage & Current Goal
-Pre-Task 1 setup complete. Next: Stage 1, Task 1 (scaffolding + manifest parser).
+Stage 1 in progress. Tasks 1–2 complete and review-gated. Next: Batch B —
+Tasks 3–7 in parallel worktrees (fetch_sdist, verify_wheel, generate_pep503,
+check_pypi_updates, write_summary), each with fresh reviewer + tester before merge.
 Plan: `docs/superpowers/plans/2026-12-15-beets-android-wheels-stage1-stage2.md`
-(clean markdown extracted from owner-supplied `Plan 01 Superset.txt` on 2026-12-15;
-txt deleted after extraction; source chat archive `Docs/Chats 01.md` kept locally,
-gitignored, not committed).
 
 ## 2. State
-- Repo: https://github.com/Aviteshmurmu19/beets-android-wheels (public, created
-  2026-12-15 via REST API — GraphQL `gh repo create` failed once with EC02).
-  Local `main` pushed to `origin`; `gh auth setup-git` configured for pushes.
-  Owner token already had classic `repo` + `workflow` scopes — no re-auth needed.
-- Branch protection: `protect-main` ruleset (PR required before merge, no force
-  push/deletion). Required status checks to be added after Task 8 creates
-  `ci-lint.yml` (requiring not-yet-existing checks would block all merges).
-- Nested AGENTS.md network: root + scripts/, tests/, .github/, colab/, reports/, docs/.
-- Skills: Superpowers 15 skills in `.opencode/skills/` (obra/superpowers
-  `522986dabe61efd8bee711a6ffe30df679cf6195`); plus `.agents/skills/` via
-  `npx skills add` (pinned in `skills-lock.json`): find-skills, gh-fix-ci,
-  github-actions-hardening, python-testing-patterns, kotlin-specialist.
-  Rule: load Required Skills in root AGENTS.md before each dedicated task.
+- Repo: https://github.com/Aviteshmurmu19/beets-android-wheels (public).
+  `protect-main` ruleset active (PR required, no force push/deletion); status checks to be added after Task 8.
+- Task 1 (scaffold + manifest parser): PR pending this update; reviewer Approved
+  (13/13 spec, 0 Critical/Important), tester PASS all. Commit `60b7a72`.
+- Task 2 (secret-safe loguru): merged via PR #2 (`46a7a3c`, merge `a9a630f`);
+  reviewer Approved, tester PASS incl. adversarial secret-leak probes.
+- `pyproject.toml` synthesized at Task 1×2 merge: dev deps declared in BOTH
+  `[dependency-groups]` (for `uv run`) and `[project.optional-dependencies]`
+  (for `uv sync --extra dev`) — reviewer-adjudicated; keep lists in sync.
+- Coding env on Drive FUSE: always `UV_CACHE_DIR=/tmp/opencode/uv-cache` and
+  `UV_PROJECT_ENVIRONMENT=/tmp/opencode/<task>-venv` (in-tree .venv symlink fails).
 
 ## 3. Checks Run
-- `uv --version` → 0.13.13; `git`/`gh`/`python3`/`pytest` present (gh logged in).
-- Installed missing tools: ruff 0.17.7, yamllint 1.38.0 (uv tool, with
-  `UV_CACHE_DIR=/tmp/opencode/uv-cache` — Drive FUSE rejects uv temp renames),
-  shellcheck 0.12.0, actionlint 1.7.12 (official release binaries → /usr/local/bin).
-- Plan fences: 7 python blocks `compile()` OK; 9 tasks, 46 steps present.
-- Skill load smoke test: `test-driven-development` loaded via skill tool OK.
-- `npx skills find` searches run (github actions ci / python testing /
-  android kotlin); candidates verified by installs, owner reputation, repo stars
-  (all ≥12K stars). Audits: hardening=Low, python-testing=Low, gh-fix-ci/find-skills
-  Snyk MEDIUM W011 (third-party CI/PR content = untrusted data; see root AGENTS.md).
-  gh-fix-ci bundled script inspected: gh/git subprocess only, no network/eval.
+- Task 1: RED ModuleNotFoundError → GREEN 3 passed; ruff+shellcheck clean;
+  CLI both targets emit `{"include":[jellyfish, lap]}`; adversarial manifest
+  cases (empty version/import_test, unknown target, frozen dataclass) PASS.
+- Task 2: RED ModuleNotFoundError → GREEN 1 passed; adversarial: alternate
+  sentinel absent from stderr+JSONL, jsonl_path=None, nested parents, WARNING filter — PASS.
+- Merged tree (main+Task1): `uv run pytest -v` 4 passed; `uv sync --extra dev` OK;
+  `ruff check scripts tests` clean. NOTE: `ruff check .` fails only on vendored
+  skill scripts (.agents/.opencode) — Task 8 ci-lint must scope ruff to `scripts tests`
+  (orchestrator ruling recorded in SDD ledger).
+- Skills: Superpowers 15 in `.opencode/skills/` + 10 via skills CLI in
+  `.agents/skills/` (pinned `skills-lock.json`) + project `upstream-wheel-management`.
+  Load per root AGENTS.md Required Skills before each task.
 
 ## 4. Verbatim Failure Excerpt
-None (no failures outstanding). Note: first `uv tool install` attempt failed with
-`Could not persist temporary file '.cache/uv/.tmp...' Operation not permitted`
-on Google Drive FUSE; fixed by redirecting UV_CACHE_DIR to /tmp (see above).
+None outstanding. (Historical, resolved: Drive FUSE `failed to symlink file ...
+.venv/bin/python ... Input/output error (os error 5)` — fix is UV_PROJECT_ENVIRONMENT off-Drive.)
 
 ## 5. Next Single Step / Blocker
-Dispatch Task 1 implementer subagent (load `test-driven-development` +
-`upstream-wheel-management` + `uv` first) on branch `feat/task-1-scaffold-manifest`;
-reviewer checks interfaces before Task 2.
-Library-management skill search (2026-12-15, via find-skills method): searched
-python packaging/dependencies, dependency updates, supply-chain, PyPI publishing,
-Actions authoring, Renovate/Dependabot, uv, cibuildwheel. Installed (Low risk):
-`uv` (astral-sh, official), `modern-python` (trailofbits), 
-`python-pypi-package-builder` + `github-actions-efficiency` (github official),
-`authoring-github-workflows` (dotnet/Microsoft). Rejected <500-install generic
-dependency skills. No ecosystem cibuildwheel/Android-wheel or credible
-Renovate skill exists → authored project skill `upstream-wheel-management`.
-Blocker: none. Note for later: enable Pages only at publish-pages time (Task 8);
-consider replacing the broad classic PAT with a repo-scoped fine-grained PAT for
-agent use (owner credential hygiene, not a functional blocker).
+Dispatch Batch B implementers (Tasks 3–7, parallel worktrees, load
+`test-driven-development` + `upstream-wheel-management` + `uv` first); fresh
+reviewer+tester per task; orchestrator merges sequentially and updates this file.
+Blocker: none. Later notes: Pages at Task 8 only; consider committing uv.lock;
+consider repo-scoped fine-grained PAT replacing broad classic PAT for agents.
