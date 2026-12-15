@@ -14,6 +14,17 @@ dependencies = [
     "httpx>=0.28",
 ]
 
+# dev deps duplicated on purpose (reviewer-adjudicated at Tasks 1-2 merge):
+# [dependency-groups] serves plain `uv run pytest/ruff`;
+# [project.optional-dependencies] serves `uv sync --extra dev` (colab/bootstrap.sh).
+# Keep both lists in sync when bumping.
+
+[dependency-groups]
+dev = [
+    "pytest>=8.0",
+    "ruff>=0.8",
+]
+
 [project.optional-dependencies]
 dev = [
     "pytest>=8.0",
