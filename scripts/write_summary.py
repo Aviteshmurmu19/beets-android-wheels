@@ -26,7 +26,14 @@ def _errors(result: dict[str, object]) -> list[str]:
 
 
 def _passed(result: dict[str, object]) -> bool:
-    return bool(result.get("ok")) and not _errors(result)
+    # 16 KB alignment is mandatory, so page_size_ok=False fails overall
+    # even when ok=True. A missing page_size_ok key defaults to pass for
+    # backward compat with older result files.
+    return (
+        bool(result.get("ok"))
+        and bool(result.get("page_size_ok", True))
+        and not _errors(result)
+    )
 
 
 def _load_results(results_dir: Path) -> list[dict[str, object]]:

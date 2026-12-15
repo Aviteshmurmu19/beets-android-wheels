@@ -59,6 +59,47 @@ def test_write_summary_defaults_to_github_step_summary_env(tmp_path: Path, monke
     assert os.environ.get("GITHUB_STEP_SUMMARY") is None
 
 
+def test_render_summary_page_size_failure_is_overall_fail():
+    # 16 KB alignment is mandatory: ok=True must not mask page_size_ok=False.
+    txt = render_summary(
+        [
+            {
+                "wheel": "badpage-1.0-cp314-cp314-android_24_arm64_v8a.whl",
+                "target": "android-app",
+                "abis": ["android_24_arm64_v8a"],
+                "ok": True,
+                "page_size_ok": False,
+                "errors": [],
+            }
+        ],
+        stage="Stage 1",
+    )
+    assert "| FAIL | FAIL |" in txt
+    assert "- Passed: 0" in txt
+    assert "- Failed: 1" in txt
+    assert "badpage-1.0" in txt.split("## 4. Verbatim Failure Excerpt", 1)[1]
+
+
+def test_render_summary_missing_page_size_ok_is_pass_backward_compat():
+    # Backward compat choice: a missing page_size_ok key counts as pass
+    # (older result files predate the field); only explicit False fails.
+    txt = render_summary(
+        [
+            {
+                "wheel": "legacy-1.0-cp314-cp314-android_24_arm64_v8a.whl",
+                "target": "android-app",
+                "abis": ["android_24_arm64_v8a"],
+                "ok": True,
+                "errors": [],
+            }
+        ],
+        stage="Stage 1",
+    )
+    assert "| PASS | - |" in txt
+    assert "- Passed: 1" in txt
+    assert "- Failed: 0" in txt
+
+
 def test_write_summary_empty_results_dir(tmp_path: Path):
     rdir = tmp_path / "results"
     rdir.mkdir()
