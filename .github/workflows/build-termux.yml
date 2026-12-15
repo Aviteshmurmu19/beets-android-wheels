@@ -1,0 +1,239 @@
+name: Build Termux Wheels
+
+on:
+  workflow_dispatch:
+  workflow_call:
+  pull_request:
+    paths:
+      - packages.toml
+      - "scripts/**"
+      - .github/workflows/build-termux.yml
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  prepare:
+    name: Prepare matrix
+    runs-on: ubuntu-latest
+    outputs:
+      matrix: ${{ steps.matrix.outputs.matrix }}
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Set up uv
+        uses: astral-sh/setup-uv@v4
+        with:
+          enable-cache: true
+
+      # manifest.py emits one row per package; expand termux x arch here
+      # (scripts/ is out of scope for this task) and flatten build_requires.
+      - name: Build matrix from packages.toml
+        id: matrix
+        env:
+          TERMUX_ARCHES: "arm aarch64 x86_64"
+        run: |
+          uv run python -m scripts.manifest --manifest packages.toml --target termux > packages-matrix.json
+          uv run python - <<'PY'
+          import json
+          import os
+          from pathlib import Path
+
+          data = json.loads(Path("packages-matrix.json").read_text(encoding="utf-8"))
+          include = []
+          for row in data["include"]:
+              expanded = dict(row)
+              expanded["build_requires_csv"] = ",".join(row.get("build_requires", []))
+              for arch in os.environ["TERMUX_ARCHES"].split():
+                  include.append({**expanded, "arch": arch})
+          Path("expanded-matrix.json").write_text(
+              json.dumps({"include": include}), encoding="utf-8"
+          )
+          PY
+          echo "matrix=$(cat expanded-matrix.json)" >> "$GITHUB_OUTPUT"
+
+  build:
+    name: Build ${{ matrix.name }} (${{ matrix.arch }})
+    needs: prepare
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.prepare.outputs.matrix) }}
+    env:
+      TERMUX_BUILDER_IMAGE_NAME: ghcr.io/termux/package-builder
+      RUSTFLAGS: "-C link-arg=-Wl,-z,max-page-size=16384"
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Set up uv
+        uses: astral-sh/setup-uv@v4
+        with:
+          enable-cache: true
+
+      - name: Fetch sdist from PyPI
+        env:
+          MATRIX_NAME: ${{ matrix.name }}
+          MATRIX_VERSION: ${{ matrix.version }}
+        run: |
+          uv run python -m scripts.fetch_sdist \
+            --name "$MATRIX_NAME" --version "$MATRIX_VERSION" --dest sdist-download
+
+      # Mirrors termux-user-repository/pypi-wheel-builder packages.yml:
+      # clone TUR, merge it over the pypi-wheel-builder tree, then run
+      # setup-environment.sh (which clones termux/termux-packages).
+      - name: Clone Termux and TUR wheel-builder trees
+        run: |
+          git clone --depth 1 https://github.com/termux-user-repository/pypi-wheel-builder.git termux-build
+          git clone --depth 1 https://github.com/termux-user-repository/tur.git termux-build/tur-repo
+          # shellcheck disable=SC2336
+          (cd termux-build && cp -rn ./tur-repo/* ./ && rm -rf ./tur-repo && ./setup-environment.sh)
+
+      # Generate an ephemeral TUR recipe (never committed) following the
+      # tur-pypi-313/python3.13-*/build.sh pattern: build the already
+      # SHA-verified PyPI sdist with build-python and let
+      # tur_build_wheel.sh harvest dist/*.whl into output/.
+      - name: Generate ephemeral Termux package recipe
+        env:
+          MATRIX_NAME: ${{ matrix.name }}
+          MATRIX_VERSION: ${{ matrix.version }}
+          MATRIX_RUST: "${{ matrix.rust }}"
+          MATRIX_BUILD_REQUIRES_CSV: "${{ matrix.build_requires_csv }}"
+        run: |
+          mkdir -p termux-build/sdist-download
+          for archive in sdist-download/*.tar.gz sdist-download/*.zip; do
+            [ -e "$archive" ] || continue
+            cp "$archive" termux-build/sdist-download/
+          done
+          uv run python - <<'PY'
+          import hashlib
+          import os
+          from pathlib import Path
+
+          name = os.environ["MATRIX_NAME"]
+          version = os.environ["MATRIX_VERSION"]
+          rust = os.environ["MATRIX_RUST"] == "true"
+          build_requires = [r for r in os.environ["MATRIX_BUILD_REQUIRES_CSV"].split(",") if r]
+          sdist_dir = Path("termux-build/sdist-download")
+          sdist_files = sorted(p for p in sdist_dir.iterdir() if p.is_file())
+          if len(sdist_files) != 1:
+              raise SystemExit(f"expected exactly one sdist file, found {sdist_files}")
+          sdist = sdist_files[0]
+          sha256 = hashlib.sha256(sdist.read_bytes()).hexdigest()
+          common_deps = ", ".join(
+              ["wheel", "build", "setuptools", "Cython"]
+              + [f"'{req}'" for req in build_requires]
+          )
+          cross_deps = [f"'{req}'" for req in build_requires]
+          if rust:
+              cross_deps.append("'maturin'")
+          lines = [
+              f'TERMUX_PKG_HOMEPAGE="https://pypi.org/project/{name}/"',
+              f'TERMUX_PKG_DESCRIPTION="Wheel for {name} {version} built by beets-android-wheels"',
+              'TERMUX_PKG_LICENSE="LicenseRef-Unknown"',
+              'TERMUX_PKG_MAINTAINER="beets-android-wheels"',
+              f"TERMUX_PKG_VERSION={version}",
+              f"TERMUX_PKG_SRCURL=file:///home/builder/termux-packages/sdist-download/{sdist.name}",
+              f"TERMUX_PKG_SHA256={sha256}",
+              'TERMUX_PKG_DEPENDS="libc++, python"',
+              f'TERMUX_PKG_PYTHON_COMMON_BUILD_DEPS="{common_deps}"',
+              "TERMUX_PKG_BUILD_IN_SRC=true",
+          ]
+          if cross_deps:
+              lines.append(f'TERMUX_PKG_PYTHON_CROSS_BUILD_DEPS="{", ".join(cross_deps)}"')
+          lines += [
+              "TERMUX_PYTHON_VERSION=3.13",
+              "TERMUX_PYTHON_HOME=$TERMUX_PREFIX/lib/python${TERMUX_PYTHON_VERSION}",
+              "TERMUX_PYTHON_CROSSENV_PREFIX=$TERMUX_PKG_BUILDDIR/python${TERMUX_PYTHON_VERSION/./}-crossenv-prefix-$TERMUX_ARCH",
+              "TERMUX_PYTHON_CROSSENV_BUILDHOME=$TERMUX_PYTHON_CROSSENV_PREFIX/build/lib/python${TERMUX_PYTHON_VERSION}",
+              "TUR_AUTO_BUILD_WHEEL=false",
+              'TUR_WHEEL_DIR="dist"',
+              'TUR_LIB_LICENSE_JSON="force-skipped"',
+              "source $TERMUX_SCRIPTDIR/common-files/tur_build_wheel.sh",
+              "",
+              "termux_step_make() {",
+          ]
+          if rust:
+              lines += [
+                  "    termux_setup_rust",
+                  '    export RUSTFLAGS="-C link-arg=-Wl,-z,max-page-size=16384"',
+                  "    export CARGO_BUILD_TARGET=${CARGO_TARGET_NAME}",
+                  "    export PYO3_CROSS_PYTHON_VERSION=$TERMUX_PYTHON_VERSION",
+                  "    export PYO3_CROSS_LIB_DIR=$TERMUX_PREFIX/lib",
+                  '    export ANDROID_API_LEVEL="$TERMUX_PKG_API_LEVEL"',
+              ]
+          lines += [
+              "    build-python -m build -w -n -x --outdir dist .",
+              "}",
+              "",
+              "termux_step_make_install() {",
+              '    pip install --no-deps --prefix="$TERMUX_PREFIX" --force-reinstall dist/*.whl',
+              "}",
+              "",
+          ]
+          package_dir = Path("termux-build/tur-pypi-313") / f"python3.13-{name}"
+          package_dir.mkdir(parents=True, exist_ok=True)
+          (package_dir / "build.sh").write_text("\n".join(lines), encoding="utf-8")
+          print(f"wrote {package_dir / 'build.sh'}")
+          PY
+
+      # Same invocation as upstream packages.yml (run-docker.sh -d is its
+      # dry-run simulation pre-check; image defaults to
+      # ghcr.io/termux/package-builder, set explicitly in job env above).
+      - name: Build Termux wheel in package-builder container
+        env:
+          MATRIX_ARCH: ${{ matrix.arch }}
+          PACKAGE_NAME: "python3.13-${{ matrix.name }}"
+        run: |
+          echo "::group::Building $PACKAGE_NAME ($MATRIX_ARCH)"
+          (cd termux-build && ./scripts/run-docker.sh -d ./build-package.sh -I -C -a "$MATRIX_ARCH" "$PACKAGE_NAME")
+          echo "::endgroup::"
+
+      - name: Collect built wheels
+        if: always()
+        run: |
+          mkdir -p wheelhouse
+          cp termux-build/output/*.whl wheelhouse/ 2>/dev/null || true
+
+      - name: Verify wheels
+        if: always()
+        run: |
+          shopt -s nullglob
+          wheels=(wheelhouse/*.whl)
+          if [ "${#wheels[@]}" -eq 0 ]; then
+            echo "::error::No wheels were built."
+            exit 1
+          fi
+          status=0
+          for wheel in "${wheels[@]}"; do
+            stem="$(basename "$wheel" .whl)"
+            uv run python -m scripts.verify_wheel \
+              --wheel "$wheel" --target termux --result-json "results/${stem}.json" || status=1
+          done
+          exit "$status"
+
+      - name: Write summary
+        if: always()
+        run: |
+          uv run python -m scripts.write_summary \
+            --results-dir results --report reports/latest-status.md --stage "Stage 2"
+
+      - name: Upload artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: termux-${{ matrix.name }}-${{ matrix.arch }}
+          path: |
+            wheelhouse/*.whl
+            results/*.json
+            reports/*
+          if-no-files-found: warn
