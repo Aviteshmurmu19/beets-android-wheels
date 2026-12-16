@@ -1,58 +1,77 @@
-# Latest Status — beets-android-wheels (Repo 1) — Checks 01 follow-up COMPLETE, publish live-verified
+# Latest Status — beets-android-wheels (Repo 1) — Pure-Python Shims Index (Plan 02) Tasks 1–7 complete on branch; PR/CI/publish PENDING
 
 ## 1. Stage & Current Goal
-Checks 01 follow-up complete: independent cross-check + Task B (DT_NEEDED,
---fail-on-empty) + Task A (publish guards, release ZIPs, live verify) + bootstrap
-fix implemented, reviewed, merged, and live-CI proven. Next: owner runs the
-5-phone hardware test, then Stage 3 planning (separate future Repo 2
-`beets-android`). Helper audit's phantom P0 (all wheels 404) refuted with
-evidence; its verified-true items are all fixed (see Docs report).
+Plan 02 (`docs/superpowers/plans/2026-12-16-pure-python-shims-index.md`)
+Tasks 1–7 implemented and reviewed on `feat/shims-index`: `/shims/simple/`
+pure-Python index (`numpy 2.99.0`, `lap 0.99.0`, `jellyfish 1.99.0`,
+`PyYAML 6.0.5`, `langdetect 1.0.9`), `build_shims.py`, `build-shims.yml`
+(both Chaquopy resolver gates + zero-native `beets==2.15.0` smoke test),
+`publish-pages.yml` shims integration, docs + status update. Goal now: owner
+reviews the PR, waits for green CI, merges, then dispatches `publish-pages.yml`
+on `main`; Stage 3A (`beets-android`) planning starts only after
+`/shims/simple/` is live. Phones 2–5 physical testing is POSTPONED; Moto G4
+Plus (Android 7 `armeabi-v7a`, Phone 1, Stage 2 Termux PASS 2026-12-15) is
+the only active device for now.
 
 ## 2. State
 - Repo: https://github.com/Aviteshmurmu19/beets-android-wheels (public);
-  `protect-main` ruleset (PR required) + required check `Lint and test`
-  (integration 15368, strict) — note: context is the job name, NOT `ci-lint`.
-  main @ ae6e678 (PR #21) + this wrap-up PR pending.
-- Merged: #19 Task B (2a2f706, DT_NEEDED + --fail-on-empty), #20 Task A
-  (5cfffcc, guards/ZIPs/live-verify/docs), #22 verify-URL fix (9f4d0c4),
-  #21 bootstrap actionlint pin (ae6e678). All reviewer Approved-with-minors.
-- LIVE indexes (publish run 49648489528 SUCCESS, all steps incl. new
-  "Verify live wheel downloads"; predecessor run 49644943171 failed, see §4):
-  - Android: https://aviteshmurmu19.github.io/beets-android-wheels/android/simple/
-  - Termux: https://aviteshmurmu19.github.io/beets-android-wheels/termux/simple/
-  Independent post-publish check: 14/14 wheel URLs HTTP 200; sampled downloads
-  (android jellyfish cp314 arm64, termux lap cp314 arm64) SHA-256-match fragments.
+  `protect-main` ruleset requires PR + `Lint and test` status check.
+- Branch: `feat/shims-index` (base `main` `8848712`; Task 1–6 commits
+  `b6479b7`, `878e77e`, `f003339`, `6ba196e`, `1d8750b`, `b723b7c`,
+  `18a6539`, `2dfbe5e`; Task 7 docs commit on top with message
+  `document /shims/simple/ index and postponed multi-phone testing status`).
+- PR: **PENDING** — controller opens PR after Task 7 report + review.
+  No PR number/URL yet.
+- PR CI (`Lint and test`, `build-shims.yml`): **PENDING / UNTESTED** — no
+  GitHub Actions run for this branch yet (headless local env only).
+- Live publish: **PENDING / UNTESTED** — human merges PR, then owner
+  dispatches `publish-pages.yml` on `main`; publish run ID + live `curl` +
+  `sha256sum` proof for all 3 indexes (`/android/simple/`, `/termux/simple/`,
+  `/shims/simple/`) to be recorded here after that dispatch.
+- Existing live indexes (before this branch): Android + Termux, publish run
+  49648489528 verified 2026-12-15 (14/14 wheels HTTP 200, sampled SHA-256
+  match). `/shims/simple/` is not live yet.
 
 ## 3. Checks Run
-- Per-task gates: implementer + fresh reviewer per task (Spec ✅ both, 0 Critical/
-  0 Important; 13 minors parked in SDD ledger). Full suite 30 passed (25 + 5 new:
-  DT_NEEDED x3 incl. 32-bit, --fail-on-empty x2). ruff/actionlint/yamllint/
-  shellcheck clean on merged main @5cfffcc and on every PR head.
-- PR CI: #19/#20 all Android+Termux build legs PASS (DT_NEEDED + --fail-on-empty
-  exercised live in build workflows); #21/#22 Lint and test PASS.
-- Publish: run 49648489528 — 10/10 builds + publish + Deploy + Verify live
-  wheel downloads all success. Verify-step log: Verified android jellyfish
-  cp313 sha256=c8c23613…, Verified termux jellyfish cp314 sha256=75c8eb88….
+- Task 7 local final suite (run on `feat/shims-index` head before Task 7
+  commit):
+  - `uv run pytest -q` — PASS, 59 passed.
+  - `uv run ruff check scripts shims tests` — PASS, all checks passed.
+  - `actionlint` — PASS, exit 0.
+  - `yamllint -d "{extends: relaxed, rules: {line-length: {max: 140}}}" .github/workflows` — PASS, exit 0.
+  - `shellcheck colab/bootstrap.sh` — PASS, exit 0.
+  - `git grep -nEi` secret/private-key scan — PASS, zero secrets/IPs.
+- Per-task gates (Tasks 1–6, from SDD task reports): fresh reviewer per task,
+  clean after fix rounds for Tasks 1–2; Task 3–6 review clean (0 Critical /
+  0 Important; deferred minors in SDD ledger). Local gates on `2dfbe5e`:
+  pytest 59 passed; ruff/actionlint/yamllint/shellcheck clean.
+- Local build + simulation evidence (headless env, Task 5/6 reports; NOT a
+  substitute for GitHub Actions):
+  - `scripts.build_shims` full 5-wheel local build exit 0: `jellyfish-1.99.0`,
+    `lap-0.99.0`, `numpy-2.99.0`, `pyyaml-6.0.5`, `langdetect-1.0.9` (all
+    `py3-none-any`, zero native members, SHA-256-verified sdists).
+  - Extracted `build-shims.yml` run steps executed locally: build + local
+    PEP 503 index + gate 1 (`android_24_armeabi_v7a`, Py 3.11.14) + gate 2
+    (`android_24_arm64_v8a`, Py 3.13) + zero-native smoke
+    (`Zero-native beets smoke test PASSED`) + summary 5/5 PASS.
+  - `publish-pages.yml` assemble + live-verify steps simulated locally over
+    local HTTP: 3 indexes built isolated, landing page has all 3 links, verify
+    printed `Verified android …`, `Verified termux …`,
+    `Verified shims lap …`, `Verified shims jellyfish …`; fail-closed
+    negative cases (empty shims, non-pure shim wheel, empty android) exit 1.
 
 ## 4. Verbatim Failure Excerpt
-Run 49644943171 (first post-#20 publish; resolved by rerun + PR #22):
-```
-Fetching artifact metadata for "github-pages" in this workflow run
-Found 8 artifact(s)
-##[error]Fetching artifact metadata failed. Is githubstatus.com reporting issues with API requests, Pages, or Actions? Please re-run the deployment at a later time.
-PAGES_BASE_URL: https://Aviteshmurmu19.github.io/Aviteshmurmu19/beets-android-wheels
-##[error]Failed to verify live android wheel download from https://Aviteshmurmu19.github.io/Aviteshmurmu19/beets-android-wheels/android/simple/jellyfish/ after 12 attempts
-```
-Attempt 1 = transient deploy-pages metadata failure (rerun of failed jobs
-deployed OK). Attempt 2 = verify-step bug: `github.repository` (owner/repo)
-duplicated owner in Pages path; fixed in #22 via `github.event.repository.name`.
+None (no CI run yet; all local Task 7 gates passed). Earlier unrelated live
+publish failure run 49644943171 was resolved by #22 on `main`.
 
 ## 5. Next Single Step / Blocker
-Owner: run docs/testing-on-phones.md on the 5 phones (Termux Step 1 now
-`pkg install python python-numpy -y`, then binary-only pip from live Termux
-index; no on-device compiling, report verbatim failures). Then Stage 3 plan.
-Remaining debts (non-blocking): 13 parked reviewer minors (loudest: verify
-step lacks curl --max-time; ld-linux DT_NEEDED branch untested); 23 tag-pinned
-actions (SHA-pin later); tag-release ZIP path UNTESTED live (no tags yet);
-companion spec file still never created; bootstrap trailing ruff fallback
-noise (cosmetic, exit 0). Blocker: none.
+Owner/controller: open PR from `feat/shims-index`, wait for required
+`Lint and test` and the new `Build Shims Wheels` PR run to pass green
+(both Chaquopy resolver gates + zero-native smoke), then human-merge. Next:
+dispatch `publish-pages.yml` on `main`, confirm all 3 live indexes with
+`curl` + `sha256sum` (including `/shims/simple/`), record run ID + evidence
+above, then write Stage 3A spec/plan. Blockers: none local; remote CI/publish
+evidence impossible until PR runs on GitHub. Known non-blocking debts:
+deferred reviewer minors (SDD ledger), `shims-wheels-<tag>.zip` tag-release
+path UNTESTED live, companion spec file still never created, Phones 2–5
+hardware tests POSTPONED.
