@@ -14,6 +14,9 @@ Zero-fork CI/CD repo that compiles, verifies, and publishes Android wheels for
 - **Stage 1:** PEP 738 Android-app wheels (`android_24_*`, `arm64_v8a` + `x86_64`,
   Python 3.13/3.14, `minSdk 24`, 16 KB-aligned `.so`) via `cibuildwheel --platform android`.
 - **Stage 2:** Termux wheels (Android 7–17: `arm`/v7a, `aarch64`/v8a, `x86_64`) via Termux cross-build.
+- **Shims index:** pure-Python `py3-none-any` wheels (original minimal shims, not
+  forks/patches — see `shims.toml` and `shims/AGENTS.md`) at `/shims/simple/`, a
+  third strictly isolated index for the future Chaquopy resolver.
 - **Stage 3 (NOT here):** Repo 2 `beets-android` — Kotlin + Jetpack Compose Material 3 +
   Chaquopy + `beets_bridge`. Separate future plan. Do not start it in this repo.
 
@@ -32,7 +35,8 @@ one reviewer pass per task before the next task starts.
    tokens). Check presence as boolean only. Every `loguru` sink uses `diagnose=False`.
 4. **`packages.toml` is the only plug-in/plug-out point** for libraries. Adding/removing
    a library = editing that manifest, never editing workflow YAML matrices by hand.
-5. **Never mix the indexes:** Android-app → `/android/simple/`, Termux → `/termux/simple/`.
+5. **Never mix the indexes:** Android-app → `/android/simple/`, Termux → `/termux/simple/`,
+   pure-Python shims → `/shims/simple/` (third, strictly isolated index).
 6. **Workflows:** top-level `permissions: { contents: read }`, `fail-fast: false` on
    package matrices, elevate permissions only on the specific publish job.
 7. **Headless rule:** this (Colab/local) environment edits and lints only — `uv`, `ruff`,
@@ -132,6 +136,7 @@ via `colab/bootstrap.sh` (Task 1) — do not assume they persist. Note: `uv` nee
 | `colab/AGENTS.md` | Headless environment and secret handling |
 | `reports/AGENTS.md` | Handoff-report contract (`latest-status.md`, <120 lines) |
 | `docs/AGENTS.md` | Plan/spec handling, phone-test docs, chat archive |
+| `shims/AGENTS.md` | Pure-Python shims: stdlib-only, zero `.so`, parity tests |
 
 ## If blocked
 
@@ -141,3 +146,5 @@ outcome; a silent workaround is not.
 
 Original design conversation: `Docs/Chats 01.md` (archive — do not edit).
 Owner test devices: Android 7 v7a, Android 11 v7a, Android 10/15/16 v8a.
+Phones 2–5 physical testing is postponed — Moto G4 Plus (Android 7, `armeabi-v7a`)
+is the only active device for now.

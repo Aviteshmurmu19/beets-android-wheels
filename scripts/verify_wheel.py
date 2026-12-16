@@ -73,7 +73,12 @@ def _dt_needed_libs(segment: object) -> list[str]:
 
 
 def verify_wheel(wheel_path: Path, expected_target: str) -> WheelCheckResult:
-    """Check *wheel_path* tags, 16 KB-align its .so files, and reject glibc DT_NEEDED."""
+    """Check *wheel_path* tags, 16 KB-align its .so files, and reject glibc DT_NEEDED.
+
+    For ``expected_target == "shims"`` instead require ``py3-none-any`` and
+    zero native members (``.so``/``.pyd``/``.dylib``); ``page_size_ok`` stays
+    ``True`` because there are no ELF binaries to check.
+    """
     errors: list[str] = []
     page_size_ok = True
 
@@ -94,6 +99,14 @@ def verify_wheel(wheel_path: Path, expected_target: str) -> WheelCheckResult:
                     f"{wheel_path.name}: platform tag {platform!r} is not an "
                     "android_24 arm64_v8a/x86_64 tag"
                 )
+    elif expected_target == "shims":
+        if not tags or not all(
+            tag.abi == "none" and tag.platform == "any" for tag in tags
+        ):
+            errors.append(
+                f"{wheel_path.name}: tag is not py3-none-any "
+                "(abi='none' and platform='any' required for shims)"
+            )
     elif expected_target != "termux":
         errors.append(f"{wheel_path.name}: unknown target {expected_target!r}")
 
@@ -114,6 +127,13 @@ def verify_wheel(wheel_path: Path, expected_target: str) -> WheelCheckResult:
 
     with wheel_zip:
         for member in sorted(wheel_zip.namelist()):
+            if expected_target == "shims":
+                if member.endswith((".so", ".pyd", ".dylib")):
+                    errors.append(
+                        f"{member}: native binary member is not allowed in a "
+                        "shims wheel (py3-none-any, zero .so/.pyd/.dylib)"
+                    )
+                continue
             if not member.endswith(".so"):
                 continue
             data = wheel_zip.read(member)
@@ -169,7 +189,7 @@ def cli(argv: list[str] | None = None) -> int:
     parser.add_argument("--wheel", type=Path, required=True, help="Wheel to verify")
     parser.add_argument(
         "--target",
-        choices=["android-app", "termux"],
+        choices=["android-app", "termux", "shims"],
         default="android-app",
         help="Expected target (default: android-app)",
     )
