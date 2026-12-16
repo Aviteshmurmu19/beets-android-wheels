@@ -1,4 +1,4 @@
-# Latest Status — beets-android-wheels (Repo 1) — Pure-Python Shims Index (Plan 02) Tasks 1–7 complete on branch; PR/CI/publish PENDING
+# Latest Status — beets-android-wheels (Repo 1) — Pure-Python Shims Index (Plan 02) PR #30 open — shims CI PASS, Termux CI external failure, publish PENDING
 
 ## 1. Stage & Current Goal
 Plan 02 (`docs/superpowers/plans/2026-12-16-pure-python-shims-index.md`)
@@ -20,10 +20,18 @@ the only active device for now.
   `b6479b7`, `878e77e`, `f003339`, `6ba196e`, `1d8750b`, `b723b7c`,
   `18a6539`, `2dfbe5e`; Task 7 docs commit on top with message
   `document /shims/simple/ index and postponed multi-phone testing status`).
-- PR: **PENDING** — controller opens PR after Task 7 report + review.
-  No PR number/URL yet.
-- PR CI (`Lint and test`, `build-shims.yml`): **PENDING / UNTESTED** — no
-  GitHub Actions run for this branch yet (headless local env only).
+- PR: https://github.com/Aviteshmurmu19/beets-android-wheels/pull/30
+  (`feat/shims-index`, base `main` `8848712`). Owner merge gate.
+- PR CI (head `17067cf`, run 2026-12-16T21:27Z):
+  - `Lint and test` run 49909200238 — **SUCCESS** (42s).
+  - `Build pure-Python shim wheels` run 49909200057 — **SUCCESS** (40s;
+    5-wheel build + both Chaquopy resolver gates + zero-native smoke).
+  - `Build Android App Wheels` run 49909199914 — in_progress at this update.
+  - `Build Termux Wheels` run 49909199933 — **FAILURE**: upstream
+    `termux-user-repository/pypi-wheel-builder` + `tur` `setup-environment.sh`
+    patch fails to apply to `termux-packages` (`0701-allow-reuse-pr.patch`,
+    `1 out of 8 hunks FAILED`) before any wheel build; external drift, not
+    caused by this branch's code (no wheelhouse -> "No wheels were built").
 - Live publish: **PENDING / UNTESTED** — human merges PR, then owner
   dispatches `publish-pages.yml` on `main`; publish run ID + live `curl` +
   `sha256sum` proof for all 3 indexes (`/android/simple/`, `/termux/simple/`,
@@ -61,17 +69,39 @@ the only active device for now.
     negative cases (empty shims, non-pure shim wheel, empty android) exit 1.
 
 ## 4. Verbatim Failure Excerpt
-None (no CI run yet; all local Task 7 gates passed). Earlier unrelated live
-publish failure run 49644943171 was resolved by #22 on `main`.
+Build Termux Wheels run 49909199933 (job `Build jellyfish (arm)`), 2026-12-16:
+```
+Applying patch: ./common-files/building-system-patches/0007-allow-reuse-pr.patch
+Applying patch: ./common-files/building-system-patches/0008-disable-apparmor.patch
+Applying patch: ./common-files/building-system-patches/0009-disable-file-conflicts-check.patch
+Applying patch: ./common-files/building-system-patches/0700-auto-update.patch
+Applying patch: ./common-files/building-system-patches/0701-allow-reuse-pr.patch
+1 out of 8 hunks FAILED -- saving rejects to file scripts/utils/termux_reuse_pr_build_artifacts.sh.rej
+##[error]Process completed with exit code 1.
+```
+Verify wheels step (same job, because no wheel was produced):
+```
+shopt -s nullglob
+wheels=(wheelhouse/*.whl)
+if [ "${#wheels[@]}" -eq 0 ]; then
+  echo "::error::No wheels were built."
+  exit 1
+fi
+...
+##[error]No wheels were built.
+##[error]Process completed with exit code 1.
+```
+External upstream failure (Termux TUR patch drifted vs `termux-packages`);
+earlier unrelated live publish failure run 49644943171 was resolved by #22.
 
 ## 5. Next Single Step / Blocker
-Owner/controller: open PR from `feat/shims-index`, wait for required
-`Lint and test` and the new `Build Shims Wheels` PR run to pass green
-(both Chaquopy resolver gates + zero-native smoke), then human-merge. Next:
-dispatch `publish-pages.yml` on `main`, confirm all 3 live indexes with
+Owner: PR #28 (`docs/session-handoff-2026-12-15`, pre-existing, checks green)
+overlaps #29/#30 docs; merge #28 first (or say to drop it), then rebase #29
+(`chore/agent-utils`) and #30 (`feat/shims-index`) on updated `main`. Merge
+#30 after required `Lint and test` + `Build pure-Python shim wheels` green.
+Then dispatch `publish-pages.yml` on `main`, confirm all 3 live indexes with
 `curl` + `sha256sum` (including `/shims/simple/`), record run ID + evidence
-above, then write Stage 3A spec/plan. Blockers: none local; remote CI/publish
-evidence impossible until PR runs on GitHub. Known non-blocking debts:
-deferred reviewer minors (SDD ledger), `shims-wheels-<tag>.zip` tag-release
-path UNTESTED live, companion spec file still never created, Phones 2–5
-hardware tests POSTPONED.
+above. Note: Termux CI red is external TUR patch drift (leave unpatched per
+no-fork rule; report upstream). Known non-blocking debts: deferred reviewer
+minors (SDD ledger), `shims-wheels-<tag>.zip` tag-release path UNTESTED live,
+companion spec file still never created, Phones 2–5 hardware tests POSTPONED.
