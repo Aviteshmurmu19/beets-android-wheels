@@ -22,16 +22,19 @@ the only active device for now.
   `document /shims/simple/ index and postponed multi-phone testing status`).
 - PR: https://github.com/Aviteshmurmu19/beets-android-wheels/pull/30
   (`feat/shims-index`, base `main` `8848712`). Owner merge gate.
-- PR CI (head `17067cf`, run 2026-12-16T21:27Z):
-  - `Lint and test` run 49909200238 — **SUCCESS** (42s).
+- PR CI (head `17067cf`; re-run on `54a2cd9` same outcomes):
+  - `Lint and test` run 49909200238 — **SUCCESS** (42s); re-run 49910282614 SUCCESS.
   - `Build pure-Python shim wheels` run 49909200057 — **SUCCESS** (40s;
-    5-wheel build + both Chaquopy resolver gates + zero-native smoke).
-  - `Build Android App Wheels` run 49909199914 — in_progress at this update.
-  - `Build Termux Wheels` run 49909199933 — **FAILURE**: upstream
-    `termux-user-repository/pypi-wheel-builder` + `tur` `setup-environment.sh`
-    patch fails to apply to `termux-packages` (`0701-allow-reuse-pr.patch`,
-    `1 out of 8 hunks FAILED`) before any wheel build; external drift, not
-    caused by this branch's code (no wheelhouse -> "No wheels were built").
+    5-wheel build + both Chaquopy resolver gates + zero-native smoke);
+    re-run 49910282306 SUCCESS.
+  - `Build Android App Wheels` run 49909199914 — SUCCESS; re-run
+    49910282759 SUCCESS.
+  - `Build Termux Wheels` run 49909199933 — **FAILURE** (re-run 49910282556
+    same): upstream `termux-user-repository/pypi-wheel-builder` + `tur`
+    `setup-environment.sh` patch fails to apply to `termux-packages`
+    (`0701-allow-reuse-pr.patch`, `1 out of 8 hunks FAILED`) before any wheel
+    build; external drift, not caused by this branch's code (no wheelhouse ->
+    "No wheels were built").
 - Live publish: **PENDING / UNTESTED** — human merges PR, then owner
   dispatches `publish-pages.yml` on `main`; publish run ID + live `curl` +
   `sha256sum` proof for all 3 indexes (`/android/simple/`, `/termux/simple/`,
