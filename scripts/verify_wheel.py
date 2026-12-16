@@ -101,11 +101,15 @@ def verify_wheel(wheel_path: Path, expected_target: str) -> WheelCheckResult:
                 )
     elif expected_target == "shims":
         if not tags or not all(
-            tag.abi == "none" and tag.platform == "any" for tag in tags
+            tag.interpreter == "py3"
+            and tag.abi == "none"
+            and tag.platform == "any"
+            for tag in tags
         ):
             errors.append(
                 f"{wheel_path.name}: tag is not py3-none-any "
-                "(abi='none' and platform='any' required for shims)"
+                "(interpreter='py3', abi='none' and platform='any' "
+                "required for shims)"
             )
     elif expected_target != "termux":
         errors.append(f"{wheel_path.name}: unknown target {expected_target!r}")

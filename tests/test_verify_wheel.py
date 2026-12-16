@@ -2,6 +2,8 @@ import struct
 import zipfile
 from pathlib import Path
 
+import pytest
+
 from scripts.verify_wheel import verify_wheel
 
 
@@ -203,6 +205,24 @@ def test_verify_wheel_shims_rejects_platform_specific_tag(tmp_path: Path):
     whl = tmp_path / "pyyaml-6.0.5-cp313-cp313-linux_x86_64.whl"
     with zipfile.ZipFile(whl, "w") as zf:
         zf.writestr("yaml/__init__.py", "")
+    res = verify_wheel(whl, expected_target="shims")
+    assert res.ok is False
+    assert any("py3-none-any" in e for e in res.errors)
+
+
+@pytest.mark.parametrize(
+    "filename",
+    [
+        "demo-1.0-cp313-none-any.whl",
+        "demo-1.0-py2-none-any.whl",
+    ],
+)
+def test_verify_wheel_shims_rejects_non_py3_interpreter_tag(
+    tmp_path: Path, filename: str
+):
+    whl = tmp_path / filename
+    with zipfile.ZipFile(whl, "w") as zf:
+        zf.writestr("demo/__init__.py", "")
     res = verify_wheel(whl, expected_target="shims")
     assert res.ok is False
     assert any("py3-none-any" in e for e in res.errors)
