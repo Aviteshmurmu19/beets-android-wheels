@@ -18,10 +18,15 @@ from SHA-256-verified official PyPI sdists (see `shims.toml`).
 - `shims.toml` is the plug-in point for this index, mirroring
   `packages.toml`: add/remove a shim or pure sdist there, never by editing
   workflow matrices by hand.
-- No network and no third-party imports in shim code or shim tests:
-  tests use `tmp_path`/in-memory fixtures only (see `tests/AGENTS.md`).
-- Before committing shim code or tests: `uv run ruff check scripts tests
-  shims` and the parity tests for the touched shim must pass
-  (`uv run pytest tests/test_shim_<name>.py -v`), and every built wheel
-  must pass `scripts/verify_wheel.py --target shims` (Review Focus #3:
-  an accidental `.so` leak, e.g. `_yaml`, must fail verification).
+- No network and no third-party **runtime** imports in shim code (`stdlib` only).
+  Shim tests use `pytest` + `tmp_path`/in-memory fixtures only — never real
+  `numpy`/`lap`/`jellyfish`/PyPI/GitHub calls (`tests/AGENTS.md`).
+- Wheel metadata version must match `shims.toml` (`numpy 2.99.0`, `lap 0.99.0`,
+  `jellyfish 1.99.0`); backend is setuptools consistently across all three;
+  keep the brief's module layout (`shims/<name>/<name>/__init__.py`).
+- Before committing shim code or tests: `uv run ruff check scripts tests shims`
+  and the parity tests for the touched shim must pass
+  (`uv run pytest tests/test_shim_<name>.py -v`), and every built wheel must
+  pass `scripts/verify_wheel.py --target shims` (Review Focus #3: an accidental
+  `.so` leak, e.g. `_yaml`, must fail verification). If the shim lacks an API
+  real beets needs, report it rather than silently growing scope.

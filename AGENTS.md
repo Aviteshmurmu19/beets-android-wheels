@@ -20,8 +20,13 @@ Zero-fork CI/CD repo that compiles, verifies, and publishes Android wheels for
 - **Stage 3 (NOT here):** Repo 2 `beets-android` — Kotlin + Jetpack Compose Material 3 +
   Chaquopy + `beets_bridge`. Separate future plan. Do not start it in this repo.
 
-**Plan (source of truth):** `docs/superpowers/plans/2026-12-15-beets-android-wheels-stage1-stage2.md`
-Execute it task-by-task (Tasks 1–9), subagent-driven: one fresh subagent per task,
+**Plans (source of truth):**
+- `docs/superpowers/plans/2026-12-15-beets-android-wheels-stage1-stage2.md`
+  (Stages 1–2, Tasks 1–9).
+- `docs/superpowers/plans/2026-12-16-pure-python-shims-index.md` (Plan 02 Plan 1,
+  Tasks 1–7, `/shims/simple/`). Plan 02 Plan 2 (`beets-android` Stage 3A Repo 2)
+  is NOT started and stays in the owner-private `Docs/Plan 02 (Draft Plans 1+2).md`.
+Execute a plan task-by-task, subagent-driven: one fresh subagent per task,
 one reviewer pass per task before the next task starts.
 
 ## Hard rules — never break these, no exceptions for convenience
@@ -33,8 +38,9 @@ one reviewer pass per task before the next task starts.
    green checks, human merges.
 3. **Never print, log, commit, or commit-adjacent-store secrets** (`GH_TOKEN`, `.env`,
    tokens). Check presence as boolean only. Every `loguru` sink uses `diagnose=False`.
-4. **`packages.toml` is the only plug-in/plug-out point** for libraries. Adding/removing
-   a library = editing that manifest, never editing workflow YAML matrices by hand.
+4. **`packages.toml` is the only plug-in/plug-out point** for native-wheel
+   libraries (`android-app`/`termux`). Exception: the pure-Python shims index is
+   declared only in `shims.toml`. Never edit workflow YAML matrices by hand.
 5. **Never mix the indexes:** Android-app → `/android/simple/`, Termux → `/termux/simple/`,
    pure-Python shims → `/shims/simple/` (third, strictly isolated index).
 6. **Workflows:** top-level `permissions: { contents: read }`, `fail-fast: false` on
