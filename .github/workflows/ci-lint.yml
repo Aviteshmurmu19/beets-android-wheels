@@ -43,7 +43,7 @@ jobs:
         run: yamllint .github/workflows
 
       - name: Run shellcheck
-        run: shellcheck colab/bootstrap.sh
+        run: shellcheck -x colab/bootstrap.sh utils/*.sh
 
       - name: Run ruff
         run: uv run ruff check scripts tests
