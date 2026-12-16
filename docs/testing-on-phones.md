@@ -89,10 +89,16 @@ pip install --only-binary=:all: --extra-index-url https://Aviteshmurmu19.github.
 python -c "import numpy, lap, jellyfish; print(numpy.__version__, lap.__version__, jellyfish.__version__)"
 ```
 
-Expected: install succeeds from the shims index and the command prints
-`2.99.0 0.99.0 1.99.0`. Keep `--only-binary=:all:` and do not add
-`--force-reinstall` (it would try to replace Termux's apt NumPy). Do not mix
-this index with the Termux index in one command.
+Expected: install succeeds from the shims index and all three imports work.
+`lap.__version__` must be `0.99.0` and `jellyfish.__version__` must be `1.99.0`
+(from the shims wheels). `numpy.__version__` may be the Termux apt-installed
+NumPy version instead of `2.99.0`: Step 1 already installs `python-numpy`, and
+without `--force-reinstall` pip reports `Requirement already satisfied: numpy`
+for the unversioned requirement. `2.99.0` means the shims NumPy was picked
+instead; any other printed NumPy version is not a failure here as long as the
+import works. Keep `--only-binary=:all:` and do not add `--force-reinstall`
+(it would try to replace Termux's apt NumPy). Do not mix this index with the
+Termux index in one command.
 
 ## If it fails: capture phone + environment info first
 
