@@ -1,0 +1,254 @@
+name: Build Shims Wheels
+
+on:
+  workflow_dispatch:
+  workflow_call:
+  pull_request:
+    paths:
+      - shims/**
+      - shims.toml
+      - scripts/build_shims.py
+      - scripts/verify_wheel.py
+      - .github/workflows/build-shims.yml
+
+permissions:
+  contents: read
+
+jobs:
+  build-shims:
+    name: Build pure-Python shim wheels
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Set up uv
+        uses: astral-sh/setup-uv@v7
+        with:
+          enable-cache: true
+          python-version: "3.13"
+
+      - name: Build and verify shim wheels
+        run: |
+          uv run --with pip python -m scripts.build_shims \
+            --manifest shims.toml \
+            --out-dir shims-wheels \
+            --results-dir shims-results \
+            --log-jsonl reports/shims-run.jsonl
+
+      - name: Generate local test PEP 503 index
+        run: |
+          rm -rf /tmp/test-shims
+          uv run python -m scripts.generate_pep503 \
+            --wheels-dir shims-wheels --output-dir /tmp/test-shims/simple
+          shopt -s nullglob
+          wheels=(shims-wheels/*.whl)
+          if [ "${#wheels[@]}" -ne 5 ]; then
+            echo "::error::Expected 5 shim wheels, found ${#wheels[@]}"
+            exit 1
+          fi
+          for wheel in "${wheels[@]}"; do
+            filename="$(basename "$wheel")"
+            distribution="${filename%%-*}"
+            package="$(printf '%s' "$distribution" | tr '[:upper:]_' '[:lower:]-')"
+            mkdir -p "/tmp/test-shims/simple/${package}"
+            cp "$wheel" "/tmp/test-shims/simple/${package}/"
+          done
+
+      - name: Chaquopy resolver gate 1 (legacyV7a, Python 3.11.14)
+        run: |
+          rm -rf /tmp/dl-v7a
+          mkdir -p /tmp/dl-v7a
+          uv run --with pip python -m pip download \
+            --only-binary=:all: \
+            --platform android_24_armeabi_v7a \
+            --platform android_21_armeabi_v7a \
+            --python-version 3.11.14 \
+            --implementation cp \
+            --abi cp311 \
+            --extra-index-url file:///tmp/test-shims/simple \
+            --extra-index-url https://chaquo.com/pypi-13.1/ \
+            -d /tmp/dl-v7a beets==2.15.0 langdetect==1.0.9
+          shopt -s nullglob
+          wheels=(/tmp/dl-v7a/*.whl)
+          if [ "${#wheels[@]}" -eq 0 ]; then
+            echo "::error::Chaquopy resolver gate 1 (legacyV7a) downloaded no wheels"
+            exit 1
+          fi
+          for wheel in "${wheels[@]}"; do
+            filename="$(basename "$wheel")"
+            case "$filename" in
+              *-py3-none-any.whl|*-py2.py3-none-any.whl) ;;
+              *)
+                echo "::error::legacyV7a resolved non-pure wheel: ${filename}"
+                exit 1
+                ;;
+            esac
+          done
+
+      - name: Chaquopy resolver gate 2 (modern, Python 3.13)
+        run: |
+          rm -rf /tmp/dl-v8a
+          mkdir -p /tmp/dl-v8a
+          uv run --with pip python -m pip download \
+            --only-binary=:all: \
+            --platform android_24_arm64_v8a \
+            --python-version 3.13 \
+            --implementation cp \
+            --abi cp313 \
+            --extra-index-url file:///tmp/test-shims/simple \
+            --extra-index-url https://chaquo.com/pypi-13.1/ \
+            -d /tmp/dl-v8a beets==2.15.0 langdetect==1.0.9
+          shopt -s nullglob
+          wheels=(/tmp/dl-v8a/*.whl)
+          if [ "${#wheels[@]}" -eq 0 ]; then
+            echo "::error::Chaquopy resolver gate 2 (modern) downloaded no wheels"
+            exit 1
+          fi
+          for package in numpy lap jellyfish pyyaml langdetect; do
+            found=0
+            for wheel in "${wheels[@]}"; do
+              filename="$(basename "$wheel")"
+              case "$filename" in
+                "${package}-"*-py3-none-any.whl)
+                  found=1
+                  ;;
+                "${package}-"*)
+                  echo "::error::modern resolved non-pure wheel for ${package}: ${filename}"
+                  exit 1
+                  ;;
+              esac
+            done
+            if [ "$found" -ne 1 ]; then
+              echo "::error::modern did not resolve a py3-none-any wheel for ${package}"
+              exit 1
+            fi
+          done
+
+      - name: Zero-native beets smoke test
+        run: |
+          rm -rf /tmp/smoke-venv
+          uv venv --python 3.13 --seed /tmp/smoke-venv
+          /tmp/smoke-venv/bin/python -m pip install \
+            --extra-index-url file:///tmp/test-shims/simple \
+            /tmp/test-shims/simple/numpy/*.whl \
+            /tmp/test-shims/simple/lap/*.whl \
+            /tmp/test-shims/simple/jellyfish/*.whl \
+            /tmp/test-shims/simple/pyyaml/*.whl \
+            /tmp/test-shims/simple/langdetect/*.whl \
+            "beets[fetchart,embedart]==2.15.0"
+          /tmp/smoke-venv/bin/python - <<'PY'
+          import importlib
+          import importlib.metadata
+          import sys
+          from pathlib import Path
+
+          import beets
+          import beetsplug.embedart
+          import beetsplug.fetchart
+          import beetsplug.fromfilename
+          import beetsplug.musicbrainz
+          from beets.autotag.distance import string_dist
+          from beets.autotag.hooks import TrackInfo
+          from beets.autotag.match import assign_items
+          from beets.library import Item
+
+          venv_root = Path(sys.prefix).resolve()
+          for module_name in ("numpy", "lap", "jellyfish", "yaml", "langdetect"):
+              module = importlib.import_module(module_name)
+              module_file = getattr(module, "__file__", None)
+              if not module_file or not module_file.endswith(".py"):
+                  raise SystemExit(
+                      f"{module_name} loaded from non-pure path: {module_file!r}"
+                  )
+              resolved = Path(module_file).resolve()
+              if venv_root not in resolved.parents:
+                  raise SystemExit(
+                      f"{module_name} loaded outside smoke venv: {resolved}"
+                  )
+              print(f"{module_name}: {resolved}")
+
+          for dist_name in ("numpy", "lap", "jellyfish", "PyYAML", "langdetect"):
+              dist = importlib.metadata.distribution(dist_name)
+              native = [
+                  str(path)
+                  for path in (dist.files or [])
+                  if str(path).lower().endswith((".so", ".pyd", ".dylib"))
+              ]
+              if native:
+                  raise SystemExit(f"{dist_name} contains native files: {native}")
+
+          dist = string_dist("悲しみがとまらない", "悲しみが止まらない")
+          print(f"string_dist={dist:.6f}")
+          if not (0.0 < dist < 1.0):
+              raise SystemExit(f"unexpected string_dist: {dist}")
+
+          items = [
+              Item(title="Alpha", artist="Example Artist", length=100.0, track=1, disc=1),
+              Item(title="Beta", artist="Example Artist", length=200.0, track=2, disc=1),
+              Item(title="Gamma", artist="Example Artist", length=300.0, track=3, disc=1),
+          ]
+          tracks = [
+              TrackInfo(
+                  title="Beta",
+                  artist="Example Artist",
+                  length=200.0,
+                  index=2,
+                  medium=1,
+                  data_source="MusicBrainz",
+              ),
+              TrackInfo(
+                  title="Alpha",
+                  artist="Example Artist",
+                  length=100.0,
+                  index=1,
+                  medium=1,
+                  data_source="MusicBrainz",
+              ),
+          ]
+          pairs, extra_items, extra_tracks = assign_items(items, tracks)
+          by_title = {item.title: track.title for item, track in pairs}
+          print(
+              "assign_items:",
+              by_title,
+              "extra_items:",
+              [item.title for item in extra_items],
+              "extra_tracks:",
+              [track.title for track in extra_tracks],
+          )
+          if by_title != {"Alpha": "Alpha", "Beta": "Beta"}:
+              raise SystemExit(f"unexpected assignment: {by_title}")
+          if [item.title for item in extra_items] != ["Gamma"]:
+              raise SystemExit(
+                  f"unexpected extra items: {[item.title for item in extra_items]}"
+              )
+          if extra_tracks:
+              raise SystemExit(f"unexpected extra tracks: {extra_tracks}")
+          print("Zero-native beets smoke test PASSED")
+          PY
+
+      - name: Write summary
+        if: always()
+        run: |
+          uv run python -m scripts.write_summary \
+            --results-dir shims-results --report reports/shims-status.md --stage "Shims" --fail-on-empty
+
+      - name: Upload shim wheels
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: shims-wheels
+          path: shims-wheels/*.whl
+          if-no-files-found: warn
+
+      - name: Upload debug artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: shims-debug
+          path: |
+            reports/*
+            shims-results/*.json
+          if-no-files-found: warn

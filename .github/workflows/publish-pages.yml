@@ -22,9 +22,13 @@ jobs:
     name: Build Termux wheels
     uses: ./.github/workflows/build-termux.yml
 
+  build-shims:
+    name: Build pure-Python shims wheels
+    uses: ./.github/workflows/build-shims.yml
+
   publish:
     name: Publish PEP 503 index to GitHub Pages
-    needs: [build, build-termux]
+    needs: [build, build-termux, build-shims]
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -55,6 +59,12 @@ jobs:
         with:
           pattern: termux-*
           path: downloaded-termux-wheels
+
+      - name: Download shim wheel artifacts
+        uses: actions/download-artifact@v8
+        with:
+          name: shims-wheels
+          path: downloaded-shims-wheels
 
       - name: Assemble wheelhouse and site
         run: |
@@ -94,16 +104,45 @@ jobs:
             mkdir -p "site/termux/simple/$package"
             cp "$wheel" "site/termux/simple/$package/"
           done
+          mkdir -p shims-wheelhouse
+          find downloaded-shims-wheels -name '*.whl' -exec cp {} shims-wheelhouse/ \;
+          shopt -s nullglob
+          shims_wheels=(shims-wheelhouse/*.whl)
+          if [ "${#shims_wheels[@]}" -eq 0 ]; then
+            echo "::error::No shim wheels collected — refusing to publish empty index"
+            exit 1
+          fi
+          for wheel in "${shims_wheels[@]}"; do
+            filename="$(basename "$wheel")"
+            case "$filename" in
+              *-py3-none-any.whl) ;;
+              *)
+                echo "::error::Refusing non-pure shim wheel: ${filename}"
+                exit 1
+                ;;
+            esac
+          done
+          uv run python -m scripts.generate_pep503 \
+            --wheels-dir shims-wheelhouse --output-dir site/shims/simple
+          shopt -s nullglob
+          for wheel in shims-wheelhouse/*.whl; do
+            filename="$(basename "$wheel")"
+            distribution="${filename%%-*}"
+            package="$(printf '%s' "$distribution" | tr '[:upper:]_' '[:lower:]-')"
+            mkdir -p "site/shims/simple/$package"
+            cp "$wheel" "site/shims/simple/$package/"
+          done
           cat > site/index.html <<'EOF'
           <!DOCTYPE html>
           <html>
           <head><title>beets-android-wheels</title></head>
           <body>
           <h1>beets-android-wheels</h1>
-          <p>Android wheels for beets dependencies, built by CI. Two strictly separate indexes:</p>
+          <p>Android wheels for beets dependencies, built by CI. Three strictly separate indexes:</p>
           <ul>
           <li><a href="android/simple/">Android app (PEP 738) wheels</a> — for Chaquopy/standalone apps</li>
           <li><a href="termux/simple/">Termux wheels</a> — for Termux on Android 7–17</li>
+          <li><a href="shims/simple/">Pure-Python shims</a> — zero-native wheels for Chaquopy/Stage 3</li>
           </ul>
           </body>
           </html>
@@ -117,12 +156,17 @@ jobs:
         run: |
           (cd wheelhouse && zip -qr "../android-wheels-${TAG_NAME}.zip" ./*.whl)
           (cd termux-wheelhouse && zip -qr "../termux-wheels-${TAG_NAME}.zip" ./*.whl)
+          (cd shims-wheelhouse && zip -qr "../shims-wheels-${TAG_NAME}.zip" ./*.whl)
           if gh release view "$TAG_NAME" >/dev/null 2>&1; then
             gh release upload "$TAG_NAME" \
-              "android-wheels-${TAG_NAME}.zip" "termux-wheels-${TAG_NAME}.zip" --clobber
+              "android-wheels-${TAG_NAME}.zip" \
+              "termux-wheels-${TAG_NAME}.zip" \
+              "shims-wheels-${TAG_NAME}.zip" --clobber
           else
             gh release create "$TAG_NAME" \
-              "android-wheels-${TAG_NAME}.zip" "termux-wheels-${TAG_NAME}.zip" \
+              "android-wheels-${TAG_NAME}.zip" \
+              "termux-wheels-${TAG_NAME}.zip" \
+              "shims-wheels-${TAG_NAME}.zip" \
               --title "$TAG_NAME" --target "$GITHUB_SHA"
           fi
 
@@ -145,7 +189,8 @@ jobs:
           set -euo pipefail
           verify_target() {
             target="$1"
-            index_url="${PAGES_BASE_URL}/${target}/simple/jellyfish/"
+            package="${2:-jellyfish}"
+            index_url="${PAGES_BASE_URL}/${target}/simple/${package}/"
             ok=0
             for attempt in $(seq 1 12); do
               if index_html="$(curl -fsSL "$index_url" 2>/dev/null)"; then
@@ -156,29 +201,31 @@ jobs:
                   wheel_file="$(printf '%s' "$file_and_hash" | cut -d'#' -f1)"
                   wheel_file="${wheel_file##*/}"
                   expected_hash="$(printf '%s' "$file_and_hash" | sed -n 's/.*#sha256=\([0-9a-fA-F]*\).*/\1/p')"
-                  wheel_url="${PAGES_BASE_URL}/${target}/simple/jellyfish/${wheel_file}"
+                  wheel_url="${PAGES_BASE_URL}/${target}/simple/${package}/${wheel_file}"
                   download_path="/tmp/${wheel_file}"
                   if [ -n "$expected_hash" ] && curl -fsSL -o "$download_path" "$wheel_url" 2>/dev/null; then
                     actual_hash="$(sha256sum "$download_path" | cut -d' ' -f1)"
                     if [ "$actual_hash" = "$expected_hash" ]; then
-                      echo "Verified ${target} ${wheel_file} sha256=${actual_hash}"
+                      echo "Verified ${target} ${package} ${wheel_file} sha256=${actual_hash}"
                       ok=1
                       break
                     else
-                      echo "::error::SHA256 mismatch for ${target} ${wheel_file}: expected ${expected_hash}, got ${actual_hash}"
+                      echo "::error::SHA256 mismatch for ${target} ${package} ${wheel_file}: expected ${expected_hash}, got ${actual_hash}"
                     fi
                   fi
                 fi
               fi
               if [ "$attempt" -lt 12 ]; then
-                echo "Live ${target} index not ready (attempt ${attempt}/12); retrying in 10s..."
+                echo "Live ${target} ${package} index not ready (attempt ${attempt}/12); retrying in 10s..."
                 sleep 10
               fi
             done
             if [ "$ok" -ne 1 ]; then
-              echo "::error::Failed to verify live ${target} wheel download from ${index_url} after 12 attempts"
+              echo "::error::Failed to verify live ${target} ${package} wheel download from ${index_url} after 12 attempts"
               exit 1
             fi
           }
           verify_target android
           verify_target termux
+          verify_target shims lap
+          verify_target shims jellyfish

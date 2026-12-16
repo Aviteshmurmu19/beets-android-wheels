@@ -46,7 +46,7 @@ jobs:
         run: shellcheck colab/bootstrap.sh
 
       - name: Run ruff
-        run: uv run ruff check scripts tests
+        run: uv run ruff check scripts shims tests
 
       - name: Run pytest
         run: uv run pytest -v
