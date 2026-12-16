@@ -147,11 +147,15 @@ def _shape_of(data: _Data) -> tuple[int, ...]:
 
 def _convert_data(obj: Any, dtype: Any) -> tuple[_Data, tuple[int, ...], type]:
     dtype_type = _normalize_dtype(dtype)
+    source_shape = obj._shape if isinstance(obj, ndarray) else None
+    if dtype_type is None and isinstance(obj, ndarray):
+        dtype_type = obj._dtype
     raw = _raw_copy(obj)
     if dtype_type is None:
         dtype_type = _infer_dtype(raw)
     data = _apply_dtype(raw, dtype_type)
-    return data, _shape_of(data), dtype_type
+    shape = source_shape if source_shape is not None else _shape_of(data)
+    return data, shape, dtype_type
 
 
 def _normalize_shape(shape: Any) -> tuple[int, ...]:

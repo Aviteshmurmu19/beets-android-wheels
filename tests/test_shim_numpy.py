@@ -136,6 +136,23 @@ def test_shim_numpy_scalar_array():
     assert s[()] == 5
 
 
+def test_shim_numpy_array_preserves_zero_size_shape_and_dtype():
+    np = _load_shim_numpy()
+    a = np.array(np.empty((0, 3), dtype=int))
+    assert a.shape == (0, 3)
+    assert a.dtype is int
+    b = np.array(np.zeros((2, 0), dtype=int))
+    assert b.shape == (2, 0)
+    assert b.dtype is int
+
+
+def test_shim_numpy_array_preserves_shape_under_dtype_conversion():
+    np = _load_shim_numpy()
+    a = np.array(np.empty((0, 3)), dtype=float)
+    assert a.shape == (0, 3)
+    assert a.dtype is float
+
+
 def test_shim_numpy_ragged_and_out_of_bounds_raise():
     np = _load_shim_numpy()
     with pytest.raises(ValueError):
