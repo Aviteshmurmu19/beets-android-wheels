@@ -29,6 +29,14 @@ Zero-fork CI/CD repo that compiles, verifies, and publishes Android wheels for
 Execute a plan task-by-task, subagent-driven: one fresh subagent per task,
 one reviewer pass per task before the next task starts.
 
+**Session handoff 2026-12-16:** `docs/session-handoff-2026-12-16.md` — read on
+resume after `reports/latest-status.md`. Records open PRs (#28 prior Moto G4
+SSH/Termux handoff, #29 reusable `utils/` helpers, #30 Plan 02 Plan 1
+`/shims/simple/`), merge order (#28 first, then rebase #29/#30), CI results
+(required `Lint and test` + shims + Android green; Termux red is external
+upstream TUR patch drift — do not patch upstream), and that **Plan 02 Plan 2
+(`beets-android` Stage 3A) is NOT started**.
+
 ## Hard rules — never break these, no exceptions for convenience
 
 1. **Never fork, vendor, or patch upstream library source** (`jellyfish`, `lap`, …).
