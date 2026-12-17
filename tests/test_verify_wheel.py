@@ -2,6 +2,8 @@ import struct
 import zipfile
 from pathlib import Path
 
+import pytest
+
 from scripts.verify_wheel import verify_wheel
 
 
@@ -177,3 +179,50 @@ def test_verify_wheel_fails_forbidden_dt_needed_32bit(tmp_path: Path):
     assert res.ok is False
     assert res.page_size_ok is True
     assert any("_lap" in e and "libc.so.6" in e for e in res.errors)
+
+
+def test_verify_wheel_shims_passes_pure_py3_none_any(tmp_path: Path):
+    whl = tmp_path / "lap-0.99.0-py3-none-any.whl"
+    with zipfile.ZipFile(whl, "w") as zf:
+        zf.writestr("lap/__init__.py", "def lapjv(c): pass\n")
+    res = verify_wheel(whl, expected_target="shims")
+    assert res.ok is True
+    assert res.page_size_ok is True
+    assert res.errors == ()
+
+
+def test_verify_wheel_shims_rejects_any_so_member(tmp_path: Path):
+    whl = tmp_path / "pyyaml-6.0.5-py3-none-any.whl"
+    with zipfile.ZipFile(whl, "w") as zf:
+        zf.writestr("yaml/__init__.py", "")
+        zf.writestr("yaml/_yaml.cpython-313-x86_64-linux-gnu.so", b"\x7fELF")
+    res = verify_wheel(whl, expected_target="shims")
+    assert res.ok is False
+    assert any("_yaml" in e and ".so" in e for e in res.errors)
+
+
+def test_verify_wheel_shims_rejects_platform_specific_tag(tmp_path: Path):
+    whl = tmp_path / "pyyaml-6.0.5-cp313-cp313-linux_x86_64.whl"
+    with zipfile.ZipFile(whl, "w") as zf:
+        zf.writestr("yaml/__init__.py", "")
+    res = verify_wheel(whl, expected_target="shims")
+    assert res.ok is False
+    assert any("py3-none-any" in e for e in res.errors)
+
+
+@pytest.mark.parametrize(
+    "filename",
+    [
+        "demo-1.0-cp313-none-any.whl",
+        "demo-1.0-py2-none-any.whl",
+    ],
+)
+def test_verify_wheel_shims_rejects_non_py3_interpreter_tag(
+    tmp_path: Path, filename: str
+):
+    whl = tmp_path / filename
+    with zipfile.ZipFile(whl, "w") as zf:
+        zf.writestr("demo/__init__.py", "")
+    res = verify_wheel(whl, expected_target="shims")
+    assert res.ok is False
+    assert any("py3-none-any" in e for e in res.errors)
