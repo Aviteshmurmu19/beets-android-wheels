@@ -27,11 +27,10 @@ The three indexes are strictly separate and must never be mixed:
 - **Termux wheels:** https://aviteshmurmu19.github.io/beets-android-wheels/termux/simple/
 - **Pure-Python shims:** https://aviteshmurmu19.github.io/beets-android-wheels/shims/simple/
 
-The Android app and Termux indexes were verified HTTP 200 on 2026-12-15
-(all 14 wheels, sampled SHA-256 downloads match their `#sha256=` fragments).
-The `/shims/simple/` index is published by `publish-pages.yml`; its first live
-verification is **PENDING** the PR merge + publish dispatch (UNTESTED live —
-only local publish-step simulations have run so far).
+All three indexes were verified live on 2026-12-17 by publish-pages run
+50002437477 (HTTP 200; sampled SHA-256 downloads match their `#sha256=`
+fragments, including all 5 shims wheels). The shims index was also verified
+on-device on the Moto G4 Plus (Termux, isolated venv) on 2026-12-17.
 
 Why they stay separate: Termux wheels link against Termux's prefix/libc layout
 and do not load inside a normal APK; PEP 738 app wheels link against stock
@@ -192,12 +191,13 @@ after every task and every failed CI run.
 - **Stage 2 (Termux wheels, Android 7–17):** ✅ live (above); verified on
   Phone 1 (Moto G4 Plus, Android 7 `v7a`) on 2026-12-15 and again on a fresh
   Termux install 2026-12-17; Phones 2–5 are unavailable at the moment.
-- **Shims index (`/shims/simple/`):** pure-Python wheels implemented on
-  `feat/shims-index`; live publish/verification **PENDING** PR merge + owner
-  `publish-pages.yml` dispatch (see `reports/latest-status.md`).
+- **Shims index (`/shims/simple/`):** ✅ live and verified
+  2026-12-17 (publish run 50002437477); 5 pure-Python wheels, verified
+  on-device on the Moto G4 Plus in an isolated venv.
 - **Stage 3 (separate future repo `beets-android`):** Kotlin + Jetpack
   Compose Material 3 + Chaquopy + a headless `beets_bridge` — planned, not
-  started; starts after `/shims/simple/` is live (Phones 2–5 tests postponed).
+  started; `/shims/simple/` is now live, awaiting owner's go-ahead and
+  product choices for Plan 02 Plan 2 / Stage 3A.
 
 Design record: [`docs/superpowers/plans/2026-12-15-beets-android-wheels-stage1-stage2.md`](docs/superpowers/plans/2026-12-15-beets-android-wheels-stage1-stage2.md)
 and [`reports/latest-status.md`](reports/latest-status.md).

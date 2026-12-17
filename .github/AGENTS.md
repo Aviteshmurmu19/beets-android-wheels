@@ -22,6 +22,13 @@ not in a YAML `run:` block. Plans: Tasks 8 (Stage 1) and 9 (Stage 2).
   `build-termux.yml`, `build-shims.yml`) must have **no workflow-level
   `concurrency:` block** — PR #17 collision skipped the publish job; the caller
   `publish-pages.yml` owns concurrency.
+- `build-termux.yml` clones pypi-wheel-builder + TUR, runs `setup-environment.sh`
+  (which clones current termux-packages), and **must keep removing
+  `common-files/building-system-patches/0701-allow-reuse-pr.patch`** after the
+  TUR copy: pypi-wheel-builder's 0701 went stale against termux-packages commit
+  576a829 (2026-12-15 change to `termux_reuse_pr_build_artifacts.sh`), while
+  TUR's refreshed 0007 applies cleanly. Never touch upstream library source;
+  the removed patch only rewired TUR CI artifact-reuse URLs for local builds.
 - `build-shims.yml` must keep: 5 pure wheels (`numpy 2.99.0`, `lap 0.99.0`,
   `jellyfish 1.99.0`, `PyYAML 6.0.5`, `langdetect 1.0.9`); Chaquopy resolver
   gate 1 `--python-version 3.11.14` (NOT bare 3.11) with platforms

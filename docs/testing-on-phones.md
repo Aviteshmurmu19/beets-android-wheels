@@ -81,9 +81,9 @@ info-capture section below). Do not retry without `--only-binary=:all:`.
 
 Optional Termux-only check of the isolated pure-Python shims index (Stage 3
 Chaquopy app usage; these are `py3-none-any` wheels with zero `.so` files).
-**Status: wheels verified on-device 2026-12-17 in an isolated venv; live
-`/shims/simple/` index still PENDING until the shims PR merges and
-`publish-pages.yml` is dispatched.** Use a throwaway venv: on a phone that
+**Status: LIVE and verified on-device 2026-12-17** (publish run 50002437477;
+`phone-smoke shims` installed `2.99.0 0.99.0 1.99.0` from the live index and
+printed `SHIMS_SMOKE_OK`). Use a throwaway venv: on a phone that
 already installed the Stage 2 Termux wheels (and apt `python-numpy`), an
 unversioned `pip install numpy lap jellyfish` reports "Requirement already
 satisfied", and the real `jellyfish 1.3.0` has no `__version__` attribute.
@@ -95,9 +95,9 @@ python -m venv ~/shims-venv
 ~/shims-venv/bin/python -c "import numpy, lap, jellyfish; print(numpy.__version__, lap.__version__, jellyfish.__version__)"
 ```
 
-Expected after `/shims/simple/` is live: `2.99.0 0.99.0 1.99.0` and both
-imports work (verified locally on-device using locally built wheels with
-`--no-index --find-links` on 2026-12-17). Keep `--only-binary=:all:` and do
+Expected: `2.99.0 0.99.0 1.99.0` and all imports work (verified on-device
+against the live `/shims/simple/` index on 2026-12-17). Keep
+`--only-binary=:all:` and do
 not add `--force-reinstall`; the isolated venv avoids touching Termux's apt
 NumPy and the Stage 2 Termux wheels. Do not mix this index with the Termux
 index in one command.
