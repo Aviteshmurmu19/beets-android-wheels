@@ -15,6 +15,20 @@ bootstrap under `set -e` before `uv sync`, observed on a fresh VM 2026-12-15).
 A fixed bootstrap must run end-to-end (exit 0, "Bootstrap complete.") with
 `actionlint` initially absent.
 
+## Reusable local helpers (`utils/`)
+
+Run these instead of pasting long env+lint shell chains (see `utils/AGENTS.md`):
+
+- `source utils/env.sh` — exports `REPO_ROOT`, adds `$HOME/.local/bin` to
+  `PATH`, sets `UV_CACHE_DIR=/tmp/opencode/uv-cache` and
+  `UV_PROJECT_ENVIRONMENT=/tmp/opencode/beets-wheels-venv` (existing values
+  win). Keeps caches/venv off Drive FUSE.
+- `bash utils/check.sh` — one-command local gate run (`pytest -q`, `ruff`,
+  `actionlint`, relaxed/140 `yamllint`, `shellcheck`, secret scan) with
+  PASS/FAIL per gate; exit 1 on any failure. Run before every commit/report.
+- `bash utils/secret_scan.sh` — tracked-files-only credential scan, file names
+  only, never matched values.
+
 ## Never install/run here
 
 Android NDK/SDK/emulator, Rust toolchain, Docker builds, Gradle/Android builds.

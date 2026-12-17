@@ -108,6 +108,8 @@ via `colab/bootstrap.sh` (Task 1) — do not assume they persist. Note: `uv` nee
 2. Write the failing test first; run it and confirm it fails for the expected reason.
 3. Implement the smallest thing that passes. Do not add features the plan doesn't ask for.
 4. Run the task's full verification (tests + linters named in the task) and record output.
+   Use the shared helper instead of pasting long shell chains: `bash utils/check.sh`
+   (env vars, pytest, ruff, actionlint, yamllint, shellcheck, secret-scan in one command).
 5. Update `reports/latest-status.md` (see `reports/AGENTS.md`) — after **every** task
    and after **every** failed CI run. Verbatim failure excerpts, never paraphrased.
 6. Commit on your task branch with the plan's commit message. Report branch, SHA,
@@ -132,6 +134,23 @@ via `colab/bootstrap.sh` (Task 1) — do not assume they persist. Note: `uv` nee
 | `colab/AGENTS.md` | Headless environment and secret handling |
 | `reports/AGENTS.md` | Handoff-report contract (`latest-status.md`, <120 lines) |
 | `docs/AGENTS.md` | Plan/spec handling, phone-test docs, chat archive |
+| `utils/AGENTS.md` | Reusable agent shell helpers (`env.sh`, `check.sh`, `secret_scan.sh`) |
+
+## Reusable agent utilities (`utils/`)
+
+Use these instead of re-deriving env vars and lint commands in every session:
+
+- `source utils/env.sh` — exports `REPO_ROOT`, adds `$HOME/.local/bin` to `PATH`,
+  and sets `UV_CACHE_DIR=/tmp/opencode/uv-cache` +
+  `UV_PROJECT_ENVIRONMENT=/tmp/opencode/beets-wheels-venv` (unless already set).
+- `bash utils/check.sh` — runs all local headless gates (`pytest -q`, `ruff`,
+  `actionlint`, relaxed/140 `yamllint`, `shellcheck`, `secret_scan.sh`) and
+  reports PASS/FAIL per gate; exit 1 if any fails. This is the default pre-commit
+  / pre-report check unless a task names a narrower command.
+- `bash utils/secret_scan.sh` — tracked-files-only credential scan; prints file
+  names only, never matched lines.
+
+Rules and extension guidance: `utils/AGENTS.md`.
 
 ## Session Resume Order (fresh agent, zero context)
 
