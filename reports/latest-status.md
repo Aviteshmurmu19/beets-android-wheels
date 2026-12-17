@@ -18,10 +18,13 @@ unavailable; Phone 1 (Moto G4 Plus, Android 7 v7a) is the active test device
   `langdetect 1.0.9`), `build_shims.py`, `build-shims.yml` (Chaquopy
   resolver gates + zero-native `beets==2.15.0` smoke), `publish-pages.yml`
   shims integration, docs, and 29 new tests (59 total).
-- Local integration branch `integration/merge-open-prs` (worktree
-  `/content/work/JustBeetIt-integration`): #28, #29, #30, #31 all merged;
-  #30 conflicts resolved in AGENTS.md, docs/testing-on-phones.md,
-  reports/latest-status.md (combined all context). Not yet pushed/PR'd.
+- PR #32 https://github.com/Aviteshmurmu19/beets-android-wheels/pull/32
+  (`integration/merge-open-prs`, worktree `/content/work/JustBeetIt-integration`)
+  merges #28, #29, #30, #31; #30 conflicts resolved in AGENTS.md,
+  docs/testing-on-phones.md, reports/latest-status.md (all context combined).
+  CI at initial head `66bf50f`: `Lint and test` PASS, `Build pure-Python shim
+  wheels` PASS; `Build Android App Wheels` in progress (PASS on #30);
+  `Build Termux Wheels` FAILURE = same external upstream drift.
 - PR #30 CI (head `e1fcab1`): `Lint and test` PASS; `Build pure-Python shim
   wheels` PASS (5 wheels + both Chaquopy gates + zero-native smoke); `Build
   Android App Wheels` PASS; `Build Termux Wheels` FAILURE is external
@@ -66,11 +69,9 @@ Earlier publish failure run 49644943171 was resolved by #22 (URL bug +
 transient deploy-pages metadata); no outstanding failure in our code.
 
 ## 5. Next Single Step / Blocker
-Commit the merged/docs-fix state on `integration/merge-open-prs`, push the
-branch, open an integration PR (supersedes #28–#31), wait for `Lint and test`
-+ shims build CI; then owner merge (no direct main push). After merge:
-dispatch `publish-pages.yml` on `main`, verify all 3 indexes with curl+sha256
-and re-run the venv shims sanity command on the Moto G4 Plus against the
-live `/shims/simple/`, record run ID/evidence here. Known non-blocking debts:
+Owner: review/merge PR #32 (supersedes #28–#31 — close old PRs after merge).
+After merge: dispatch `publish-pages.yml` on `main`, verify all 3 indexes with
+curl+sha256, re-run `phone-smoke shims` on the Moto G4 Plus against the live
+`/shims/simple/`, record run ID/evidence here. Known non-blocking debts:
 Termux CI external upstream drift; tag-release ZIP path untested; companion
 spec never created; deferred reviewer minors. Blocker: none.
