@@ -18,10 +18,11 @@ from these files when they have no other context.
 - `superpowers/specs/2026-12-15-beets-android-wheels-spec.md` — companion design notes,
   to be created before execution per plan **Spec** line (not yet created).
 - `testing-on-phones.md` — binary-only smoke-test commands + hardware matrix.
-  Phones 2–5 physical testing is POSTPONED; Moto G4 Plus (Android 7 `v7a`) is
-  the only active device. Includes the UNTESTED optional `/shims/simple/` sanity
-  check (`lap==0.99.0`, `jellyfish==1.99.0`; NumPy may be apt Termux NumPy —
-  `--only-binary=:all:`, never `--force-reinstall`, install `libc++`).
+  Phones 2–5 are currently unavailable; Moto G4 Plus (Android 7 `v7a`) is the
+  active device (fresh-Termux verified 2026-12-17). Includes the `/shims/simple/`
+  sanity check (use an isolated venv: `lap==0.99.0`, `jellyfish==1.99.0`,
+  `numpy==2.99.0`; `--only-binary=:all:`, never `--force-reinstall`, install
+  `libc++`).
 
 ## Rules
 

@@ -210,5 +210,5 @@ outcome; a silent workaround is not.
 
 Original design conversation: `Docs/Chats 01.md` (archive — do not edit).
 Owner test devices: Android 7 v7a, Android 11 v7a, Android 10/15/16 v8a.
-Phones 2–5 physical testing is postponed — Moto G4 Plus (Android 7, `armeabi-v7a`)
-is the only active device for now.
+Phones 2–5 are currently unavailable; Moto G4 Plus (Android 7, `armeabi-v7a`)
+is the active test device (fresh-Termux verified 2026-12-17).

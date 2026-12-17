@@ -40,13 +40,13 @@ Android/Bionic; `/shims/simple/` holds only `py3-none-any` pure-Python wheels
 
 ## Quick start — Termux (Android 7–17)
 
-> **Status: PARTIALLY TESTED on physical hardware.** Phone 1 (Moto G (4),
-> Android 7 `v7a`) **passed** the full sequence below on 2026-12-15
-> (binary-only install + both import tests; required upgrading Termux
-> `libc++` 27c → 30 first). **Phones 2–5 are POSTPONED** — the owner currently
-> has only Phone 1 (Moto G4 Plus, Android 7 `v7a`) free, which is the only
-> active test device for now. See
-> [`docs/testing-on-phones.md`](docs/testing-on-phones.md).
+> **Status: PHONE 1 VERIFIED (fresh Termux 2026-12-17; original PASS
+> 2026-12-15).** Phone 1 — Moto G4 Plus, Android 7 `v7a`, Termux Python
+> 3.14.10, NumPy 2.5.5, `libc++` 30 — **passed** the full sequence below
+> (binary-only install + both import tests). Pure-Python shims wheels were
+> also verified on-device in an isolated venv on 2026-12-17 (live
+> `/shims/simple/` publish pending). Phones 2–5 are not available at the
+> moment. See [`docs/testing-on-phones.md`](docs/testing-on-phones.md).
 
 On each phone (Android 7/11 `armeabi-v7a`, Android 10/15/16 `arm64-v8a`):
 
@@ -189,10 +189,9 @@ after every task and every failed CI run.
 ## Status / roadmap
 
 - **Stage 1 (PEP 738 Android-app wheels):** ✅ live (above).
-- **Stage 2 (Termux wheels, Android 7–17):** ✅ live (above); physical-phone
-  testing in progress — Phone 1 (Moto G4 Plus, Android 7 `v7a`) passed
-  2026-12-15 and is the only active device for now; Phones 2–5 testing is
-  **POSTPONED** by the owner (see status note under Quick start).
+- **Stage 2 (Termux wheels, Android 7–17):** ✅ live (above); verified on
+  Phone 1 (Moto G4 Plus, Android 7 `v7a`) on 2026-12-15 and again on a fresh
+  Termux install 2026-12-17; Phones 2–5 are unavailable at the moment.
 - **Shims index (`/shims/simple/`):** pure-Python wheels implemented on
   `feat/shims-index`; live publish/verification **PENDING** PR merge + owner
   `publish-pages.yml` dispatch (see `reports/latest-status.md`).

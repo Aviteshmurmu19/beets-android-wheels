@@ -5,7 +5,7 @@ Integrating the four open PRs (#28 handoff-2026-12-15, #29 utils,
 #30 Plan 02 pure-Python `/shims/simple/` index, #31 handoff-2026-12-16) on an
 integration branch before merge to `main`. After merge: dispatch
 `publish-pages.yml` on `main` and verify all 3 live indexes. Phones 2–5 are
-POSTPONED; Phone 1 (Moto G (4), Android 7 v7a) is the active test device
+unavailable; Phone 1 (Moto G4 Plus, Android 7 v7a) is the active test device
 (SSH over Tailscale, fresh Termux verified 2026-12-17).
 
 ## 2. State
@@ -19,8 +19,9 @@ POSTPONED; Phone 1 (Moto G (4), Android 7 v7a) is the active test device
   resolver gates + zero-native `beets==2.15.0` smoke), `publish-pages.yml`
   shims integration, docs, and 29 new tests (59 total).
 - Local integration branch `integration/merge-open-prs` (worktree
-  `/content/work/JustBeetIt-integration`): #28 and #29 merged cleanly;
-  #30 merge conflicts in docs resolved; #31 next. Not yet pushed/PR'd.
+  `/content/work/JustBeetIt-integration`): #28, #29, #30, #31 all merged;
+  #30 conflicts resolved in AGENTS.md, docs/testing-on-phones.md,
+  reports/latest-status.md (combined all context). Not yet pushed/PR'd.
 - PR #30 CI (head `e1fcab1`): `Lint and test` PASS; `Build pure-Python shim
   wheels` PASS (5 wheels + both Chaquopy gates + zero-native smoke); `Build
   Android App Wheels` PASS; `Build Termux Wheels` FAILURE is external
@@ -39,7 +40,17 @@ POSTPONED; Phone 1 (Moto G (4), Android 7 v7a) is the active test device
 - On-device Phone 1 (2026-12-15): Termux binary-only install PASS,
   jellyfish PASS, lap PASS after libc++ 27c→30.
 - Fresh Termux SSH-over-Tailscale verified 2026-12-17 (see private handover).
-- Integration branch gates: pending (run after conflict resolution + #31).
+  On-device fresh Termux (2026-12-17): pkg install python 3.14.10 +
+  python-numpy 2.5.5 + libc++ 30; live Termux index binary-only install
+  jellyfish 1.3.0 + lap 0.5.14 PASS, both import tests PASS.
+- Shims wheels built locally (5/5 verified py3-none-any, zero native) and
+  tested on Phone 1 in an isolated Termux venv: numpy 2.99.0 + lap 0.99.0 +
+  jellyfish 1.99.0 install/import/jaro/lapjv PASS (2026-12-17). Live
+  `/shims/simple/` returns 404 until merge + publish dispatch. Found/fixed
+  docs pitfall: unversioned system-env pip install reports already-satisfied
+  and real jellyfish 1.3.0 lacks `__version__`; docs now use isolated venv.
+- Integration branch gates (`bash utils/check.sh`): pytest 59 passed, ruff,
+  actionlint, yamllint, shellcheck, secret-scan all PASS.
 
 ## 4. Verbatim Failure Excerpt
 Build Termux Wheels run 49914091943 (all 6 legs, same external cause):
@@ -55,11 +66,11 @@ Earlier publish failure run 49644943171 was resolved by #22 (URL bug +
 transient deploy-pages metadata); no outstanding failure in our code.
 
 ## 5. Next Single Step / Blocker
-Finish integrating #31 on `integration/merge-open-prs`, run full gates
-(`bash utils/check.sh` + `pytest -q` 59+), review conflicts/diff, verify
-on Phone 1 (Termux wheels + shims wheels), then push an integration/final
-PR for owner merge. After merge: dispatch `publish-pages.yml` on `main`,
-verify all 3 indexes with curl+sha256 and record run ID here. Known
-non-blocking debts: Termux CI external upstream drift; tag-release ZIP path
-untested; companion spec never created; deferred reviewer minors.
-Blocker: none.
+Commit the merged/docs-fix state on `integration/merge-open-prs`, push the
+branch, open an integration PR (supersedes #28–#31), wait for `Lint and test`
++ shims build CI; then owner merge (no direct main push). After merge:
+dispatch `publish-pages.yml` on `main`, verify all 3 indexes with curl+sha256
+and re-run the venv shims sanity command on the Moto G4 Plus against the
+live `/shims/simple/`, record run ID/evidence here. Known non-blocking debts:
+Termux CI external upstream drift; tag-release ZIP path untested; companion
+spec never created; deferred reviewer minors. Blocker: none.

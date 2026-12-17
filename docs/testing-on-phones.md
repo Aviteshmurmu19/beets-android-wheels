@@ -5,16 +5,17 @@ Smoke-test commands for the five physical test phones. In every URL below,
 GitHub Pages site (for this repo: `Aviteshmurmu19`). Replace it with your
 own owner only if you fork the repository and publish your own Pages site.
 
-> **Status: PARTIALLY TESTED on physical hardware.** Phone 1 (Moto G (4),
-> Android 7, `armeabi-v7a`, Termux Python 3.14.10): **PASS** 2026-12-15 —
-> binary-only `jellyfish`/`lap` install from the live Termux index and both
-> import tests pass (this required upgrading Termux `libc++` 27c → 30; see
-> Step 1). **Phones 2–5 are POSTPONED** (owner currently has only Phone 1 —
-> Moto G4 Plus, Android 7 `v7a` — free, and it is the only active test device
-> for now). Commands were written from the published index layout and
-> `packages.toml`; treat any failure on an untested phone as "wheel missing
-> for this arch/phone" until the environment info below shows otherwise —
-> never work around it by compiling on-device.
+> **Status: PHONE 1 VERIFIED (fresh Termux 2026-12-17; original PASS
+> 2026-12-15).** Phone 1 — Moto G4 Plus, Android 7.0 (SDK 24),
+> `armeabi-v7a`, Termux Python 3.14.10, NumPy 2.5.5, `libc++` 30 — **PASS**:
+> binary-only `jellyfish 1.3.0` + `lap 0.5.14` cp314 wheels installed from
+> the live Termux index and both import tests passed on a fresh Termux
+> install (SSH over Tailscale). The pure-Python shims wheels were also
+> verified on this phone in an isolated venv (2026-12-17), before the live
+> `/shims/simple/` index is published. Phones 2–5 are not available for
+> testing at the moment. Treat any failure on an untested phone as "wheel
+> missing for this arch/phone" until the environment info below shows
+> otherwise — never work around it by compiling on-device.
 
 The three indexes are strictly separate and must never be mixed:
 
@@ -24,16 +25,16 @@ The three indexes are strictly separate and must never be mixed:
 
 ## Termux (all five phones)
 
-Applies to every test phone — currently only Phone 1 is active; Phones 2–5
-are **POSTPONED**:
+Applies to every test phone — Phone 1 (Moto G4 Plus) is active; Phones 2–5
+are not available at the moment:
 
 | Phone | Android | Termux arch | Wheel ABI | Status |
 |---|---|---|---|---|
-| Phone 1 (Moto G (4)) | Android 7 | `arm` | `v7a` (`armeabi-v7a`) | **PASS 2026-12-15** — Termux Python 3.14.10, NumPy 2.5.5, `libc++` 30 (upgraded from 27c); `jellyfish 1.3.0` + `lap 0.5.14` cp314 wheels installed binary-only, both import tests pass. Our lap wheel `DT_NEEDED` (on-device `llvm-readelf -d`): `libandroid-support.so`, `libpython3.14.so`, `libc.so`. Active test device; fresh Termux SSH-over-Tailscale verified 2026-12-17. |
-| Phone 2 | Android 11 | `arm` | `v7a` (`armeabi-v7a`) | POSTPONED |
-| Phone 3 | Android 10 | `aarch64` | `v8a` (`arm64-v8a`) | POSTPONED |
-| Phone 4 | Android 15 | `aarch64` | `v8a` (`arm64-v8a`) | POSTPONED |
-| Phone 5 | Android 16 | `aarch64` | `v8a` (`arm64-v8a`) | POSTPONED |
+| Phone 1 (Moto G4 Plus) | Android 7 | `arm` | `v7a` (`armeabi-v7a`) | **PASS 2026-12-15 + fresh-Termux PASS 2026-12-17** — Termux Python 3.14.10, NumPy 2.5.5, `libc++` 30; `jellyfish 1.3.0` + `lap 0.5.14` cp314 wheels installed binary-only, both import tests pass. Shims wheels verified on-device in venv 2026-12-17. Our lap wheel `DT_NEEDED` (on-device `llvm-readelf -d`): `libandroid-support.so`, `libpython3.14.so`, `libc.so`. |
+| Phone 2 | Android 11 | `arm` | `v7a` (`armeabi-v7a`) | POSTPONED (unavailable) |
+| Phone 3 | Android 10 | `aarch64` | `v8a` (`arm64-v8a`) | POSTPONED (unavailable) |
+| Phone 4 | Android 15 | `aarch64` | `v8a` (`arm64-v8a`) | POSTPONED (unavailable) |
+| Phone 5 | Android 16 | `aarch64` | `v8a` (`arm64-v8a`) | POSTPONED (unavailable) |
 
 Step 1 — install Python, NumPy, and an up-to-date `libc++` in Termux
 (Phone 1 result: PASS with exactly this, 2026-12-15):
@@ -80,25 +81,26 @@ info-capture section below). Do not retry without `--only-binary=:all:`.
 
 Optional Termux-only check of the isolated pure-Python shims index (Stage 3
 Chaquopy app usage; these are `py3-none-any` wheels with zero `.so` files).
-**Status: UNTESTED** — not run on a device yet, and the `/shims/simple/`
-index is not live until the shims PR merges and `publish-pages.yml` is
-dispatched. On Phone 1 (Moto G4 Plus, Android 7 `v7a`, Termux):
+**Status: wheels verified on-device 2026-12-17 in an isolated venv; live
+`/shims/simple/` index still PENDING until the shims PR merges and
+`publish-pages.yml` is dispatched.** Use a throwaway venv: on a phone that
+already installed the Stage 2 Termux wheels (and apt `python-numpy`), an
+unversioned `pip install numpy lap jellyfish` reports "Requirement already
+satisfied", and the real `jellyfish 1.3.0` has no `__version__` attribute.
+On Phone 1 (Moto G4 Plus, Android 7 `v7a`, Termux):
 
 ```sh
-pip install --only-binary=:all: --extra-index-url https://Aviteshmurmu19.github.io/beets-android-wheels/shims/simple/ numpy lap jellyfish
-python -c "import numpy, lap, jellyfish; print(numpy.__version__, lap.__version__, jellyfish.__version__)"
+python -m venv ~/shims-venv
+~/shims-venv/bin/pip install --only-binary=:all: --extra-index-url https://Aviteshmurmu19.github.io/beets-android-wheels/shims/simple/ numpy lap jellyfish
+~/shims-venv/bin/python -c "import numpy, lap, jellyfish; print(numpy.__version__, lap.__version__, jellyfish.__version__)"
 ```
 
-Expected: install succeeds from the shims index and all three imports work.
-`lap.__version__` must be `0.99.0` and `jellyfish.__version__` must be `1.99.0`
-(from the shims wheels). `numpy.__version__` may be the Termux apt-installed
-NumPy version instead of `2.99.0`: Step 1 already installs `python-numpy`, and
-without `--force-reinstall` pip reports `Requirement already satisfied: numpy`
-for the unversioned requirement. `2.99.0` means the shims NumPy was picked
-instead; any other printed NumPy version is not a failure here as long as the
-import works. Keep `--only-binary=:all:` and do not add `--force-reinstall`
-(it would try to replace Termux's apt NumPy). Do not mix this index with the
-Termux index in one command.
+Expected after `/shims/simple/` is live: `2.99.0 0.99.0 1.99.0` and both
+imports work (verified locally on-device using locally built wheels with
+`--no-index --find-links` on 2026-12-17). Keep `--only-binary=:all:` and do
+not add `--force-reinstall`; the isolated venv avoids touching Termux's apt
+NumPy and the Stage 2 Termux wheels. Do not mix this index with the Termux
+index in one command.
 
 ## If it fails: capture phone + environment info first
 
