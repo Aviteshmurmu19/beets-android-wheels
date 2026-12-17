@@ -133,6 +133,37 @@ via `colab/bootstrap.sh` (Task 1) — do not assume they persist. Note: `uv` nee
 | `reports/AGENTS.md` | Handoff-report contract (`latest-status.md`, <120 lines) |
 | `docs/AGENTS.md` | Plan/spec handling, phone-test docs, chat archive |
 
+## Session Resume Order (fresh agent, zero context)
+
+1. Read `reports/latest-status.md` (current state, next step, verbatim failures).
+2. Read `docs/testing-on-phones.md` (hardware status per phone, exact commands).
+3. Read the nearest nested `AGENTS.md` to any subtree you touch (map above).
+Then clone/work in local SSD (`/content/work/JustBeetIt`), not on Drive FUSE.
+
+## Colab / OpenCode persistence rule
+
+- Always launch OpenCode via the workspace launcher
+  (`bash /content/drive/MyDrive/VibeProjects/Workspace/start-opencode.sh`,
+  `OPENCODE_PROJECT=/content/work/JustBeetIt` for this repo) so `XDG_*` points
+  at Drive and sessions/auth/skills persist in `opencode.db` across VMs.
+  Launching plain `opencode` first on a fresh VM captures the ephemeral local
+  data dir in the background service — sessions then die with the VM.
+- Git work, uv venvs, and caches live on local SSD (`/content/work/...` with
+  `UV_CACHE_DIR=/tmp/opencode/uv-cache`); Drive FUSE is for finished files
+  and handover copies only. Never commit secrets, private SSH keys, or
+  `.env` files — check with `git grep` before pushing.
+
+## Termux wheel-testing invariants (learned on Phone 1, Android 7 v7a, 2026-12-15)
+
+- Never add `--force-reinstall` to the binary-only Termux pip install: it
+  tries to reinstall apt `python-numpy` from a binary index (none exists)
+  and the whole install fails. Plain `--only-binary=:all:` is correct.
+- Always include `libc++` in `pkg install python python-numpy libc++ -y`:
+  old Termux `libc++ 27c` lacks `__ndk1::__hash_memory` needed by NumPy
+  2.5.5 (`dlopen failed` on import); upgrading to 30 fixes it.
+- Phone hardware status lives in `docs/testing-on-phones.md` (Phone 1 PASS,
+  Phones 2–5 pending at time of writing) — keep it updated per device.
+
 ## If blocked
 
 Stop, do not guess-patch. Write `reports/latest-status.md` with the verbatim error,

@@ -23,13 +23,13 @@ The two indexes are strictly separate and must never be mixed:
 
 Applies to every test phone:
 
-| Phone | Android | Termux arch | Wheel ABI |
-|---|---|---|---|
-| Phone 1 | Android 7 | `arm` | `v7a` (`armeabi-v7a`) |
-| Phone 2 | Android 11 | `arm` | `v7a` (`armeabi-v7a`) |
-| Phone 3 | Android 10 | `aarch64` | `v8a` (`arm64-v8a`) |
-| Phone 4 | Android 15 | `aarch64` | `v8a` (`arm64-v8a`) |
-| Phone 5 | Android 16 | `aarch64` | `v8a` (`arm64-v8a`) |
+| Phone | Android | Termux arch | Wheel ABI | Hardware status |
+|---|---|---|---|---|
+| Phone 1 | Android 7 | `arm` | `v7a` (`armeabi-v7a`) | **PASS 2026-12-15** — Moto G (4), Termux Python 3.14.10, NumPy 2.5.5, `libc++` 30 (upgraded from 27c); `jellyfish 1.3.0` + `lap 0.5.14` cp314 wheels installed binary-only, both import tests pass. Our lap wheel `DT_NEEDED` (on-device `llvm-readelf -d`): `libandroid-support.so`, `libpython3.14.so`, `libc.so` |
+| Phone 2 | Android 11 | `arm` | `v7a` (`armeabi-v7a`) | PENDING |
+| Phone 3 | Android 10 | `aarch64` | `v8a` (`arm64-v8a`) | PENDING |
+| Phone 4 | Android 15 | `aarch64` | `v8a` (`arm64-v8a`) | PENDING |
+| Phone 5 | Android 16 | `aarch64` | `v8a` (`arm64-v8a`) | PENDING |
 
 Step 1 — install Python, NumPy, and an up-to-date `libc++` in Termux
 (Phone 1 result: PASS with exactly this, 2026-12-15):
@@ -124,6 +124,41 @@ rejected/broken), or *environment* (precondition/network). What it still
 cannot see: on-device SELinux/exec restrictions that only surface when
 loading the `.so` — those present as the `ImportError` row above, with the
 exact loader message needed as evidence.
+
+## SSH-to-phone debugging playbook (optional, avoids paste corruption)
+
+Pasting long commands through mobile chat/clipboard repeatedly corrupted
+lines on Phone 1 (spaces inserted into `--only-binary=:all:`, URLs, and the
+SSH public key). When that bites — or when several iterations are expected —
+debug over SSH instead. Template only: no personal addresses or keys here;
+per-device details live in the owner's private notes, never in this repo.
+
+- Path: Tailscale on both the phone and the Colab VM (same tailnet), plus
+  Termux `openssh` (`pkg install openssh`, then `sshd`; port **8022**),
+  `termux-wake-lock` + battery-unrestricted so Android doesn't kill it.
+  Same-Wi-Fi LAN addresses are **not** reachable from Colab (cloud ≠ LAN).
+- Auth: key-only. Generate an ephemeral keypair on the VM
+  (`ssh-keygen -t ed25519`), user pastes the **public** key into
+  `~/.ssh/authorized_keys` on the phone (verify with `cat` = one line and
+  `wc -c` before retrying — a space inside the base64 silently truncates
+  the key). Never share the phone's password or the private key in chat.
+  Colab userspace Tailscale (`--tun=userspace-networking`) cannot route
+  host `ssh` directly; proxy via its socket:
+  `ssh -i ~/.ssh/id_ed25519 -p 8022 -o ConnectTimeout=20 -o BatchMode=yes -o ProxyCommand="tailscale --socket=/run/tailscale/tailscaled.sock nc %h %p" <user>@<tailnet-ip> "<cmd>"`
+  (adjust the socket path to your daemon; with a TUN-mode daemon, plain
+  `ssh -p 8022 <user>@<tailnet-ip>` works).
+- Diagnostic checklist when a wheel import fails on-device — run each
+  separately and record exit codes, in this order:
+  1. `pip install …` outcome (which exact `.whl` filenames were chosen);
+  2. `python -c "import jellyfish; …"` (no NumPy dependency — isolates our wheel);
+  3. `python -c "import numpy; …"` (apt NumPy health, incl. `dlopen` errors);
+  4. `python -c "import lap; …"` (fails at NumPy C-API init if NumPy is broken,
+     even when our lap `.so` itself is fine).
+  Then inspect, on the phone: `llvm-readelf -d <wheel .so> | grep NEEDED`
+  (our lap wheel: `libandroid-support.so`, `libpython3.14.so`, `libc.so` —
+  no `libc++_shared`) and `apt-cache policy libc++` (27c = the broken
+  `__ndk1::__hash_memory` case; upgrade to current). Only blame our wheels
+  after 1–4 + these two checks point at the wheel itself.
 
 ## Android app / PEP 738 (Android 10, 15, 16 `v8a` phones only)
 
