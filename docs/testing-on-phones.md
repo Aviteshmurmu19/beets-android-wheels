@@ -225,3 +225,27 @@ Expected: `16384` (16 KB) on the Android 15 and Android 16 phones, which
 load 16 KB-aligned libraries natively. On the Android 10 phone just
 record the reported value (it may be `4096`); the load check that matters
 there is that the `jellyfish`/`lap` imports above succeed at all.
+
+## Stage 3A `beets-android` app smoke — Moto G4 Plus (2026-12-17, FINAL PASS)
+
+Repo 2 (`Aviteshmurmu19/beets-android`) Stage 3A completed and final
+`legacyV7a` debug APK (30,720,109 B, sha256
+`46c4656ded0771aa1864a251b1dba9521d61f5c1b4853c49d207acd6fbce06bb`, main
+`2bd47f3` + final status docs) passed smoke attempt 2 on Moto G4 Plus
+(Android 7.0, SDK 24, `armeabi-v7a`, storage granted):
+- Self-test: `ok=true`, all checks true, `tracebacks=[]`.
+- URL-less Find Matches on tagless `Thriller 1982` folder: top
+  `Thriller | Michael Jackson | 1982` (9 tracks).
+- Apply + 30 s screen lock: `tagged=9 skipped=0 errors=0`, cover
+  `downloaded raw=25166 B -> jpeg=23333 B`, MediaStore scan requested 9 paths,
+  no `.tmp` leftovers; ID3v2.4 probe confirmed tags/MBIDs and preserved APIC.
+- Pull diagnostics over SSH:
+  `phone-ssh 'cat /sdcard/Android/data/com.beetsandroid/files/diagnostics/latest.md'`.
+  On success `Last Error`/`Error Stack Trace` are `(none)`; non-fatal cover/
+  MediaStore and Python action failures now populate `error`/`errorStackTrace`.
+- Android 7.0 note: cover TLS requires bundled ISRG Root X1/X2 trust anchors
+  (APK builds after `2bd47f3`); existing embedded art is preserved by default
+  (`overwrite_cover=false`). Only MP3s were available; `.m4a` lyrics/ISRC and
+  `.flac` cover-clearing remain device-unverified and are unit-tested.
+- Evidence/report lives in Drive `handover-2026-12-17/` (`handover.md`,
+  `SESSION-REPORT-2026-12-17.md`, raw latest.md + APK). Phones 2–5 postponed.

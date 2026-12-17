@@ -17,25 +17,30 @@ Zero-fork CI/CD repo that compiles, verifies, and publishes Android wheels for
 - **Shims index:** pure-Python `py3-none-any` wheels (original minimal shims, not
   forks/patches — see `shims.toml` and `shims/AGENTS.md`) at `/shims/simple/`, a
   third strictly isolated index for the future Chaquopy resolver.
-- **Stage 3 (NOT here):** Repo 2 `beets-android` — Kotlin + Jetpack Compose Material 3 +
-  Chaquopy + `beets_bridge`. Separate future plan. Do not start it in this repo.
+- **Stage 3 (Repo 2 `beets-android`):** Kotlin + Jetpack Compose Material 3 +
+  Chaquopy + `beets_bridge`. **Stage 3A is COMPLETE (2026-12-17):** Repo 2 PRs
+  #1–#11 merged; Moto G4 Plus `legacyV7a` smoke attempt 2 FINAL PASS (self-test,
+  URL-less untagged Find Matches, Apply 9/9 tags/MBIDs, cover download, error
+  reporting/diagnostics). Stage 3B (full UI/SAF/signed releases/optional ffmpeg)
+  is future work. Do not start Stage 3B in this repo.
 
 **Plans (source of truth):**
 - `docs/superpowers/plans/2026-12-15-beets-android-wheels-stage1-stage2.md`
   (Stages 1–2, Tasks 1–9).
 - `docs/superpowers/plans/2026-12-16-pure-python-shims-index.md` (Plan 02 Plan 1,
   Tasks 1–7, `/shims/simple/`). Plan 02 Plan 2 (`beets-android` Stage 3A Repo 2)
-  is NOT started and stays in the owner-private `Docs/Plan 02 (Draft Plans 1+2).md`.
+  was executed in Repo 2 and is complete; draft remains in owner-private
+  `Docs/Plan 02 (Draft Plans 1+2).md`.
 Execute a plan task-by-task, subagent-driven: one fresh subagent per task,
 one reviewer pass per task before the next task starts.
 
-**Session handoff 2026-12-16:** `docs/session-handoff-2026-12-16.md` — read on
-resume after `reports/latest-status.md`. Records open PRs (#28 prior Moto G4
-SSH/Termux handoff, #29 reusable `utils/` helpers, #30 Plan 02 Plan 1
-`/shims/simple/`), merge order (#28 first, then rebase #29/#30), CI results
-(required `Lint and test` + shims + Android green; Termux red is external
-upstream TUR patch drift — do not patch upstream), and that **Plan 02 Plan 2
-(`beets-android` Stage 3A) is NOT started**.
+**Session handoff 2026-12-17:** `docs/session-handoff-2026-12-17.md` — read on
+resume after `reports/latest-status.md`. Records Repo 1 all-three-indexes live
+verification, PRs #28–#34 merged (`main` @ `8009f08`), and Repo 2
+`Aviteshmurmu19/beets-android` Stage 3A completed/merged (PRs #1–#11, Moto G4
+smoke PASS, APK sha256 `46c4656d…`). Private evidence/report is on Drive
+`handover-2026-12-17/` (`handover.md`, `SESSION-REPORT-2026-12-17.md`).
+Prior handoff 2026-12-16 is `docs/session-handoff-2026-12-16.md` (historical).
 
 ## Hard rules — never break these, no exceptions for convenience
 
