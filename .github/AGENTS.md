@@ -14,7 +14,30 @@ not in a YAML `run:` block. Plans: Tasks 8 (Stage 1) and 9 (Stage 2).
   `scripts/manifest.py` CLI — never hard-code package lists in YAML.
   Always `strategy.fail-fast: false` so one broken upstream package never blocks others.
 - Stage indexes stay separate: `build-android-app.yml` → `/android/simple/`;
-  `build-termux.yml` → `/termux/simple/`. Never publish one target's wheels to the other.
+  `build-termux.yml` → `/termux/simple/`; `build-shims.yml` → `/shims/simple/`
+  (pure-Python only, strictly isolated — never mix any of the three).
+- Required status-check context is the job name **`Lint and test`** in
+  `ci-lint.yml` — keep it verbatim; ruff scope is `scripts shims tests`.
+- Reusable workflows called via `workflow_call` (`build-android-app.yml`,
+  `build-termux.yml`, `build-shims.yml`) must have **no workflow-level
+  `concurrency:` block** — PR #17 collision skipped the publish job; the caller
+  `publish-pages.yml` owns concurrency.
+- `build-shims.yml` must keep: 5 pure wheels (`numpy 2.99.0`, `lap 0.99.0`,
+  `jellyfish 1.99.0`, `PyYAML 6.0.5`, `langdetect 1.0.9`); Chaquopy resolver
+  gate 1 `--python-version 3.11.14` (NOT bare 3.11) with platforms
+  `android_24_armeabi_v7a` + `android_21_armeabi_v7a`, abi cp311; gate 2
+  Python 3.13 / `android_24_arm64_v8a` / cp313; both `--only-binary=:all:`
+  with local test index + `https://chaquo.com/pypi-13.1/`; assert the five
+  pinned packages resolve `py3-none-any` (gate 1 accepts pure
+  `py2.py3-none-any` only for transitive `filetype`); zero-native
+  `beets==2.15.0` smoke (zero `.so` scoped to the five packages, not whole venv).
+- `publish-pages.yml` shims integration must keep: fail-closed
+  `needs: [build, build-termux, build-shims]`; per-target zero-`.whl` guard;
+  shims `*-py3-none-any.whl` filename guard; wheels copied beside
+  `site/shims/simple/<pkg>/index.html`; landing page link for shims; third
+  tagged-release ZIP `shims-wheels-<tag>.zip`; post-deploy live verify
+  extended to shims; `PAGES_BASE_URL` uses `github.event.repository.name`
+  (PR #22 fix — never `github.repository`). Leave android/termux blocks intact.
 - 16 KB Rust flags live in workflow `env:` (`CARGO_TARGET_*_RUSTFLAGS="-C link-arg=-Wl,-z,max-page-size=16384"`),
   never in patched upstream source (root hard rule #1).
 - Group noisy output (`::group::`/`::endgroup::`), emit `::error` annotations on

@@ -1,0 +1,19 @@
+[local_shims.numpy]
+version = "2.99.0"
+path = "shims/numpy"
+
+[local_shims.lap]
+version = "0.99.0"
+path = "shims/lap"
+
+[local_shims.jellyfish]
+version = "1.99.0"
+path = "shims/jellyfish"
+
+[pure_sdists.PyYAML]
+version = "6.0.5"
+env = { PYYAML_FORCE_LIBYAML = "0" }
+
+[pure_sdists.langdetect]
+version = "1.0.9"
+env = {}

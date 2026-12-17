@@ -1,0 +1,13 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "numpy"
+version = "2.99.0"
+description = "Minimal pure-Python numpy shim for zero-native beets on Android"
+requires-python = ">=3.11"
+dependencies = []
+
+[tool.setuptools]
+packages = ["numpy"]
