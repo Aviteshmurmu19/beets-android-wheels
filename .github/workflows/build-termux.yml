@@ -92,7 +92,15 @@ jobs:
           git clone --depth 1 https://github.com/termux-user-repository/pypi-wheel-builder.git termux-build
           git clone --depth 1 https://github.com/termux-user-repository/tur.git termux-build/tur-repo
           # shellcheck disable=SC2336
-          (cd termux-build && cp -rn ./tur-repo/* ./ && rm -rf ./tur-repo && ./setup-environment.sh)
+          (cd termux-build && cp -rn ./tur-repo/* ./ && rm -rf ./tur-repo \
+            && rm -f common-files/building-system-patches/0701-allow-reuse-pr.patch \
+            && ./setup-environment.sh)
+          # 0701-allow-reuse-pr.patch comes from pypi-wheel-builder (stale since
+          # termux-packages changed termux_reuse_pr_build_artifacts.sh: the
+          # patch fails to apply: "1 out of 8 hunks FAILED"). TUR's refreshed
+          # 0007-allow-reuse-pr.patch (present after cp -rn) applies cleanly
+          # and is sufficient; the removed patch only rewrote TUR CI artifact
+          # reuse URLs to pypi-wheel-builder, which local wheel builds never use.
 
       # Generate an ephemeral TUR recipe (never committed) following the
       # tur-pypi-314/python3.14-*/build.sh pattern: build the already
