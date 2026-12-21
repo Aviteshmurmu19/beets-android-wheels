@@ -33,7 +33,7 @@ jobs:
       # on:pull_request workflows; close/reopen the bot PR to trigger CI,
       # or supply a repo-scoped PAT/GitHub App token later.
       - name: Open pull request
-        uses: peter-evans/create-pull-request@v6
+        uses: peter-evans/create-pull-request@v8
         with:
           token: ${{ github.token }}
           commit-message: "chore(deps): bump packages from PyPI"
